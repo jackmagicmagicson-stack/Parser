@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+*.spec
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Application data
+data/*
+!data/.gitkeep
+*.db
+output/*
+!output/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Local config and secrets
+settings.json
+.env
+*.pem
+credentials*
+
+# macOS
+.DS_Store
+
+# IDE
+.cursor/
+.obsidian/
+
+# Docs archive duplicate
+Parser-docs-v1.0.zip
