@@ -19,12 +19,24 @@ cp settings.json.example settings.json   # optional
 python main.py
 ```
 
-## Phase 0 (current)
+## Phase 1 (current) — MVP Checko
 
-- GUI shell with two tabs (Checko placeholder, Kontur stub)
-- SQLite schema for categories and regions
+- Full **Checko** tab: filters, «Обновить категории», «Запустить задачу»
+- Background parsing via `ParseWorker` (GUI stays responsive)
+- JSON export via **Save As** dialog
+- Categories and regions cached in SQLite
+
+## Phase 0
+
+- GUI shell with two tabs (Kontur stub — Phase 2)
 - Configuration via `settings.json` (see `settings.json.example`)
-- WebDriver factory smoke test: `python -m parsers.webdriver_factory`
+- WebDriver smoke test: `python -m parsers.webdriver_factory`
+
+## Tests
+
+```bash
+python -m unittest tests.test_category_db -v
+```
 
 ## Project layout
 
