@@ -24,3 +24,12 @@ class CompanyRecord:
     category: str
     phones: list[str] = field(default_factory=list)
     leaders: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "company_name": self.company_name,
+            "okved": self.okved,
+            "category": self.category,
+            "phones": self.phones,
+            "leaders": self.leaders,
+        }
