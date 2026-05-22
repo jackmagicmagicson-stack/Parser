@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 @dataclass
 class TaskParams:
     site: str
-    category_code: str | None
+    category_paths: list[str]
     regions: list[str]
     status: str
     okved_filter: str

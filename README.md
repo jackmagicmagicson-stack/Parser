@@ -1,6 +1,6 @@
 # Parser
 
-Desktop application for collecting company data from [checko.ru](https://checko.ru) and Kontur Compass via Selenium + PySide6.
+Desktop application for collecting company data from [checko.ru](https://checko.ru) via Selenium + PySide6.
 
 ## Requirements
 
@@ -19,23 +19,38 @@ cp settings.json.example settings.json   # optional
 python main.py
 ```
 
-## Phase 1 (current) — MVP Checko
+## MVP — Checko
 
-- Full **Checko** tab: filters, «Обновить категории», «Запустить задачу»
-- Background parsing via `ParseWorker` (GUI stays responsive)
-- JSON export via **Save As** dialog
-- Categories and regions cached in SQLite
+- **Checko-only** desktop app (Kontur removed)
+- Sidebar-aligned filters: 3-level OKVED accordion, 2-level regions, financial reporting revenue
+- Multi-select categories; task clicks matching checkboxes on checko.ru
+- Company card: `#cn`, filtered «Вид деятельности», directors + founders
+- Background parsing via `ParseWorker`, JSON export, SQLite cache
+
+## Presentation (Track B)
+
+UI aligned to product reference mockup (presentation only; parsers unchanged):
+
+- **Shell:** light `#F0EEEA` frame, white cards, accent `#B21820`
+- **Header:** Parser·, Checko tab, curved line art
+- **Workspace:** 3-card panel, category search, «Выбрать все» in regions
+- **Actions:** outline «↻ Обновить категории», solid «Запустить задачу →»
+- **Status:** footer tab status + bar (ready message, DB row count, clock)
+
+See `docs/reference-alignment.md` for checklist.
+
+Phase 1 parsing logic unchanged (`ParseWorker`, `CheckoParser`, signals)
 
 ## Phase 0
 
-- GUI shell with two tabs (Kontur stub — Phase 2)
+- Project scaffold
 - Configuration via `settings.json` (see `settings.json.example`)
 - WebDriver smoke test: `python -m parsers.webdriver_factory`
 
 ## Tests
 
 ```bash
-python -m unittest tests.test_category_db -v
+python -m unittest discover -s tests -v
 ```
 
 ## Project layout

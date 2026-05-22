@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import traceback
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QObject, QRunnable, Signal, Slot
+
+logger = logging.getLogger(__name__)
 
 
 class WorkerSignals(QObject):
@@ -34,6 +36,5 @@ class ParseWorker(QRunnable):
             result = self.fn(*self.args, **self.kwargs)
             self.signals.finished.emit(result)
         except Exception as exc:
-            logger_msg = traceback.format_exc()
+            logger.exception("Worker failed: %s", self.fn.__name__)
             self.signals.error.emit(str(exc) or type(exc).__name__)
-            _ = logger_msg

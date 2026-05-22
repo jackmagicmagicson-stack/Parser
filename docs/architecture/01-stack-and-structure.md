@@ -37,10 +37,8 @@ Parser/
 │   ├── models.py                # TaskParams, CompanyRecord
 │   ├── webdriver_factory.py     # create_chrome_driver()
 │   ├── checko_parser.py
-│   ├── kontur_compass_parser.py
 │   └── selectors/
 │       ├── checko.py              # CSS/XPath константы
-│       └── kontur.py
 │
 ├── export/
 │   ├── json_exporter.py
@@ -50,7 +48,6 @@ Parser/
 │   ├── main_window.py
 │   ├── widgets/
 │   │   ├── checko_tab.py
-│   │   └── kontur_tab.py
 │   └── workers/
 │       └── parse_worker.py
 │
@@ -84,7 +81,7 @@ def load_settings(path: Path = Path("settings.json")) -> dict:
     return defaults
 
 SETTINGS = load_settings()
-SITES = {"checko": "https://checko.ru/search/advanced", "kontur": "..."}
+SITES = {"checko": "https://checko.ru/search/advanced"}
 ```
 
 ### `parsers/base_parser.py`
@@ -108,7 +105,7 @@ class BaseParser(ABC):
 @dataclass
 class TaskParams:
     site: str
-    category_code: str | None
+    category_paths: list[str]
     regions: list[str]
     status: str
     okved_filter: str

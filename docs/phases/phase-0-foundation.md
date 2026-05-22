@@ -45,7 +45,7 @@ DEFAULTS = {
 
 - [ ] `ui/main_window.py` — `QMainWindow`, `QTabWidget`
 - [ ] Вкладка Checko — layout с placeholder-кнопками
-- [ ] Вкладка Kontur — заглушка
+- [x] Одна вкладка Checko (Kontur не входит в scope)
 - [ ] Статус-бар, меню «Выход»
 
 См. [architecture/02-gui-architecture.md](../architecture/02-gui-architecture.md).

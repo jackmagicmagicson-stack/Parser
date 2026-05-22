@@ -3,9 +3,9 @@
 ## Обзор фаз
 
 ```text
-Phase 0          Phase 1 (MVP)       Phase 2              Phase 3           Phase 4
-Foundation  ──►  Checko + GUI   ──►  Kontur Compass  ──►  Enhancements  ──►  Distribution
-  ~2-3 дня         ~5-8 дней           ~5-7 дней            ~3-5 дней          ~2-4 дня
+Phase 0          Phase 1 (MVP)       Phase 3           Phase 4
+Foundation  ──►  Checko + GUI   ──►  Enhancements  ──►  Distribution
+  ~2-3 дня         ~5-8 дней            ~3-5 дней          ~2-4 дня
 ```
 
 Оценки ориентировочные для одного разработчика с учётом разведки DOM на целевых сайтах.
@@ -16,18 +16,15 @@ Foundation  ──►  Checko + GUI   ──►  Kontur Compass  ──►  Enha
 flowchart LR
     P0[Phase 0: Foundation]
     P1[Phase 1: MVP Checko]
-    P2[Phase 2: Kontur]
     P3[Phase 3: Enhancements]
     P4[Phase 4: Distribution]
 
     P0 --> P1
-    P1 --> P2
     P1 --> P3
-    P2 --> P3
     P3 --> P4
 ```
 
-Phase 2 и часть Phase 3 могут частично идти параллельно после завершения Phase 1, если базовый `BaseParser` и worker-паттерн стабильны.
+> **Phase 2 (Kontur Compass)** снята с roadmap — продукт Checko-only.
 
 ## Phase 0 — Foundation
 
@@ -58,21 +55,6 @@ Phase 2 и часть Phase 3 могут частично идти паралл�
 | JSON export | Сохранение в `output/` |
 
 **Exit criteria:** сценарий из MVP.md выполняется end-to-end на macOS **или** Windows.
-
----
-
-## Phase 2 — Kontur Compass
-
-**Документ:** [phases/phase-2-kontur-compass.md](./phases/phase-2-kontur-compass.md)
-
-| Deliverable | Описание |
-|-------------|----------|
-| Auth flow | Ручной вход в браузере + ожидание страницы поиска |
-| Categories | Парсинг фильтров Compass → SQLite |
-| Task runner | Аналог checko с фильтрами Compass |
-| GUI Kontur tab | Полная вкладка, без хранения учётных данных |
-
-**Exit criteria:** после ручного входа в браузере и загрузки страницы поиска пользователь собирает JSON (Save As) с тем же форматом полей.
 
 ---
 

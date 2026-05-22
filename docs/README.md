@@ -1,6 +1,6 @@
 # Документация проекта Parser
 
-Десктопное Python-приложение с GUI (PySide6) для сбора данных о компаниях с сайтов **checko.ru** и **kontur.ru/compass** через Selenium.
+Десктопное Python-приложение с GUI (PySide6) для сбора данных о компаниях с **checko.ru** через Selenium.
 
 ---
 
@@ -30,7 +30,6 @@
 |------|----------|-----------|
 | 0 | [phases/phase-0-foundation.md](./phases/phase-0-foundation.md) | Каркас проекта, зависимости, конфиг |
 | 1 | [phases/phase-1-mvp-checko.md](./phases/phase-1-mvp-checko.md) | Рабочий парсинг checko.ru + базовый GUI |
-| 2 | [phases/phase-2-kontur-compass.md](./phases/phase-2-kontur-compass.md) | Kontur Compass, ручной вход |
 | 3 | [phases/phase-3-enhancements.md](./phases/phase-3-enhancements.md) | Логирование, экспорт, UX, устойчивость |
 | 4 | [phases/phase-4-distribution.md](./phases/phase-4-distribution.md) | Сборка под Windows/macOS |
 
@@ -42,7 +41,6 @@
 | [architecture/02-gui-architecture.md](./architecture/02-gui-architecture.md) | PySide6, вкладки, потоки, сигналы |
 | [architecture/03-database.md](./architecture/03-database.md) | SQLite, categories, regions |
 | [architecture/04-parsers-checko.md](./architecture/04-parsers-checko.md) | Сценарий парсинга checko.ru |
-| [architecture/05-parsers-kontur.md](./architecture/05-parsers-kontur.md) | Сценарий парсинга Kontur Compass |
 | [architecture/06-json-output.md](./architecture/06-json-output.md) | Формат результата, Save As |
 | [architecture/07-config-and-security.md](./architecture/07-config-and-security.md) | Настройки, безопасность |
 

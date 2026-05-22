@@ -17,10 +17,6 @@ DEFAULTS: dict[str, Any] = {
     "DEFAULT_REVENUE_MIN": 0,
     "DEFAULT_REVENUE_MAX": 0,
     "REVENUE_UNIT": "mln",
-    "KONTUR_LOGIN_URL": "https://kontur.ru/compass",
-    "KONTUR_APP_URL": "https://compass.kontur-f.ru",
-    "KONTUR_APP_URL_HOST": "compass.kontur-f.ru",
-    "KONTUR_LOGIN_TIMEOUT_SEC": 600,
     "LOG_LEVEL": "INFO",
     "LOG_FILE": "logs/app.log",
     "CHROME_HEADLESS": False,
@@ -28,7 +24,6 @@ DEFAULTS: dict[str, Any] = {
 
 SITES: dict[str, str] = {
     "checko": "https://checko.ru/search/advanced",
-    "kontur": "https://kontur.ru/compass",
 }
 
 

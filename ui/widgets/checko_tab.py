@@ -9,21 +9,15 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtWidgets import (
     QComboBox,
-    QDoubleSpinBox,
-    QFormLayout,
-    QGroupBox,
-    QHBoxLayout,
+    QFileDialog,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMessageBox,
     QProgressBar,
     QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
-    QFileDialog,
 )
 
 from config.settings import SETTINGS
@@ -31,6 +25,12 @@ from db.category_db import CategoryDB
 from export.json_exporter import save_companies
 from parsers.checko_parser import CheckoParser
 from parsers.models import TaskParams
+from ui.components.category_accordion import CategoryAccordion
+from ui.components.region_accordion import RegionAccordion
+from ui.components.revenue_field import RevenueField
+from ui.components.search_field import SearchField
+from ui.presentation.selection_panel import format_category_selection_paths
+from ui.presentation.site_filter_layout import build_site_filter_layout
 from ui.workers.parse_worker import ParseWorker
 
 logger = logging.getLogger(__name__)
@@ -42,95 +42,104 @@ class CheckoTab(QWidget):
         self._db = category_db
         self._parser = CheckoParser()
         self._busy = False
+
+        self.category_accordion = CategoryAccordion()
+        self.region_accordion = RegionAccordion()
+        self.category_search = SearchField()
+        self.categories_selected_label = QLabel("Выбрано: —")
+        self.categories_reset_btn = QPushButton("Сбросить")
+        self.regions_selected_label = QLabel("Выбрано: —")
+        self.regions_reset_btn = QPushButton("Сбросить")
+        self.status_combo = QComboBox()
+        self.okved_edit = QLineEdit()
+        self.revenue_min_spin = RevenueField()
+        self.revenue_max_spin = RevenueField()
+        self.limit_spin = QSpinBox()
+        self.btn_refresh = QPushButton()
+        self.btn_run = QPushButton()
+        self.progress_bar = QProgressBar()
+        self.status_label = QLabel("Готово")
+
         self._build_ui()
+        self._wire_signals()
         self.load_filters()
 
     def _build_ui(self) -> None:
-        layout = QVBoxLayout(self)
-
-        self.hint_label = QLabel()
-        self.hint_label.setWordWrap(True)
-        layout.addWidget(self.hint_label)
-
-        filters = QGroupBox("Фильтры")
-        form = QFormLayout(filters)
-
-        self.category_combo = QComboBox()
-        form.addRow("Категория:", self.category_combo)
-
-        self.regions_list = QListWidget()
-        self.regions_list.setSelectionMode(QListWidget.SelectionMode.NoSelection)
-        form.addRow("Регионы:", self.regions_list)
-
-        self.status_combo = QComboBox()
         self.status_combo.addItems(["действующее", "недействующее", "все"])
-        form.addRow("Статус:", self.status_combo)
-
-        self.okved_edit = QLineEdit()
         self.okved_edit.setPlaceholderText("41.20, 43.21")
-        form.addRow("ОКВЭД (фильтр):", self.okved_edit)
-
-        revenue_row = QHBoxLayout()
-        self.revenue_min_spin = QDoubleSpinBox()
         self.revenue_min_spin.setRange(0, 999_999)
         self.revenue_min_spin.setDecimals(2)
-        self.revenue_max_spin = QDoubleSpinBox()
         self.revenue_max_spin.setRange(0, 999_999)
         self.revenue_max_spin.setDecimals(2)
-        revenue_row.addWidget(self.revenue_min_spin)
-        revenue_row.addWidget(QLabel("—"))
-        revenue_row.addWidget(self.revenue_max_spin)
-        revenue_row.addWidget(QLabel("млн руб."))
-        form.addRow("Выручка:", revenue_row)
-
-        self.limit_spin = QSpinBox()
         self.limit_spin.setRange(1, 10_000)
         self.limit_spin.setValue(int(SETTINGS.get("DEFAULT_LIMIT", 50)))
-        form.addRow("Количество компаний:", self.limit_spin)
 
-        layout.addWidget(filters)
+        root = QVBoxLayout(self)
+        build_site_filter_layout(
+            self,
+            category_accordion=self.category_accordion,
+            regions_list=self.region_accordion,
+            category_search=self.category_search,
+            categories_selected_label=self.categories_selected_label,
+            categories_reset_btn=self.categories_reset_btn,
+            regions_selected_label=self.regions_selected_label,
+            regions_reset_btn=self.regions_reset_btn,
+            status_combo=self.status_combo,
+            okved_edit=self.okved_edit,
+            revenue_min_spin=self.revenue_min_spin,
+            revenue_max_spin=self.revenue_max_spin,
+            limit_spin=self.limit_spin,
+            btn_refresh=self.btn_refresh,
+            btn_run=self.btn_run,
+            progress_bar=self.progress_bar,
+            status_label=self.status_label,
+        )
 
-        buttons = QHBoxLayout()
-        self.btn_refresh = QPushButton("Обновить категории")
-        self.btn_run = QPushButton("Запустить задачу")
+    def _wire_signals(self) -> None:
         self.btn_refresh.clicked.connect(self._on_refresh_categories)
         self.btn_run.clicked.connect(self._on_run_task)
-        buttons.addWidget(self.btn_refresh)
-        buttons.addWidget(self.btn_run)
-        layout.addLayout(buttons)
+        self.category_accordion.selection_changed.connect(self._update_category_selection_label)
+        self.region_accordion.selection_changed.connect(self._update_region_selection_label)
+        self.category_search.textChanged.connect(self.category_accordion.filter)
+        self.categories_reset_btn.clicked.connect(self._reset_categories)
+        self.regions_reset_btn.clicked.connect(self._reset_regions)
 
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(0)
-        layout.addWidget(self.progress_bar)
+    def _update_category_selection_label(self) -> None:
+        paths = self.category_accordion.collect_checked_paths()
+        self.categories_selected_label.setText(format_category_selection_paths(paths))
 
-        self.status_label = QLabel("Готово")
-        layout.addWidget(self.status_label)
-        layout.addStretch()
+    def _update_region_selection_label(self) -> None:
+        names = self.region_accordion.collect_checked_names()
+        if not names:
+            self.regions_selected_label.setText("Выбрано: —")
+            return
+        shown = ", ".join(names[:8])
+        if len(names) > 8:
+            shown += f" (+{len(names) - 8})"
+        self.regions_selected_label.setText(f"Выбрано: {shown}")
 
-        self._update_hint()
+    def _reset_categories(self) -> None:
+        self.category_accordion.reset()
+        self.category_search.clear()
+        self._update_category_selection_label()
 
-    def _update_hint(self) -> None:
-        if self.category_combo.count() == 0:
-            self.hint_label.setText("Категории не загружены. Нажмите «Обновить категории».")
-        else:
-            self.hint_label.setText("")
+    def _reset_regions(self) -> None:
+        self.region_accordion.reset()
+        self._update_region_selection_label()
 
     def load_filters(self) -> None:
         """Load categories and regions from SQLite."""
-        self.category_combo.clear()
-        for row in self._db.load_categories_for_site("checko"):
-            self.category_combo.addItem(row["category_name"], row["category_code"])
+        categories = self._db.load_categories_for_site("checko")
+        regions = self._db.load_regions_for_site("checko")
+        self.category_accordion.load_categories(categories)
+        self.region_accordion.load_regions(regions)
+        self._update_category_selection_label()
+        self._update_region_selection_label()
 
-        self.regions_list.clear()
-        for row in self._db.load_regions_for_site("checko"):
-            item = QListWidgetItem(row["region_name"])
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Unchecked)
-            item.setData(Qt.ItemDataRole.UserRole, row["region_code"])
-            self.regions_list.addItem(item)
-
-        self._update_hint()
+        if not categories:
+            self.status_label.setText("Категории не загружены. Нажмите «Обновить категории».")
+        else:
+            self.status_label.setText("Готово")
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -147,25 +156,23 @@ class CheckoTab(QWidget):
         self._set_busy(True)
         self.status_label.setText("Обновление категорий и регионов…")
 
-        def _fetch():
-            categories = self._parser.fetch_categories()
-            regions = self._parser.fetch_regions()
-            return {"categories": categories, "regions": regions}
-
-        worker = ParseWorker(_fetch)
+        worker = ParseWorker(self._parser.fetch_filters)
         worker.signals.progress.connect(self._on_progress)
         worker.signals.finished.connect(self._on_refresh_finished)
         worker.signals.error.connect(self._on_error)
         QThreadPool.globalInstance().start(worker)
 
-    def _on_refresh_finished(self, data: dict) -> None:
+    def _on_refresh_finished(self, data: tuple) -> None:
         self._set_busy(False)
-        categories = data.get("categories", [])
-        regions = data.get("regions", [])
+        categories, regions = data if isinstance(data, tuple) else ([], [])
         if categories:
             self._db.save_categories_for_site("checko", categories)
         if regions:
-            self._db.save_regions_for_site("checko", regions)
+            save_rows = [
+                {k: v for k, v in r.items() if k in ("region_code", "region_name")}
+                for r in regions
+            ]
+            self._db.save_regions_for_site("checko", save_rows)
         self.load_filters()
         self.progress_bar.setValue(100)
         self.status_label.setText(
@@ -176,16 +183,21 @@ class CheckoTab(QWidget):
         if self._busy:
             return
 
-        regions = self._selected_regions()
+        category_paths = self.category_accordion.collect_checked_paths()
+        if not category_paths:
+            QMessageBox.warning(self, "Проверка", "Выберите хотя бы один вид деятельности.")
+            return
+
+        regions = self.region_accordion.collect_checked_names()
         if not regions:
             QMessageBox.warning(self, "Проверка", "Выберите хотя бы один регион.")
             return
 
-        if self.category_combo.count() == 0:
+        if not self.category_accordion.has_sections():
             QMessageBox.warning(self, "Проверка", "Обновите категории перед запуском задачи.")
             return
 
-        params = self._collect_params(regions)
+        params = self._collect_params(category_paths, regions)
         self._set_busy(True)
         self.status_label.setText("Запуск задачи…")
 
@@ -195,21 +207,13 @@ class CheckoTab(QWidget):
         worker.signals.error.connect(self._on_error)
         QThreadPool.globalInstance().start(worker)
 
-    def _selected_regions(self) -> list[str]:
-        names = []
-        for i in range(self.regions_list.count()):
-            item = self.regions_list.item(i)
-            if item.checkState() == Qt.CheckState.Checked:
-                names.append(item.text())
-        return names
-
-    def _collect_params(self, regions: list[str]) -> TaskParams:
+    def _collect_params(self, category_paths: list[str], regions: list[str]) -> TaskParams:
         status = self.status_combo.currentText()
         if status == "все":
             status = ""
         return TaskParams(
             site="checko",
-            category_code=self.category_combo.currentData() or self.category_combo.currentText(),
+            category_paths=category_paths,
             regions=regions,
             status=status,
             okved_filter=self.okved_edit.text().strip(),

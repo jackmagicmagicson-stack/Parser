@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import time
 from collections.abc import Callable
 from typing import Any
@@ -15,7 +14,9 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.settings import SETTINGS
+from parsers import checko_card, checko_sidebar
 from parsers.base_parser import BaseParser
+from parsers.company_text import REVENUE_RUBLES_PER_MLN, extract_okved
 from parsers.models import CompanyRecord, TaskParams
 from parsers.selectors import checko as sel
 from parsers.webdriver_factory import create_chrome_driver
@@ -23,13 +24,6 @@ from parsers.webdriver_factory import create_chrome_driver
 logger = logging.getLogger(__name__)
 
 ProgressCallback = Callable[[int, str], None] | None
-
-REVENUE_RUBLES_PER_MLN = 1_000_000
-OKVED_CODE_RE = re.compile(r"\b\d{2}\.\d{1,2}(?:\.\d{1,2})?\b")
-LEADER_RE = re.compile(
-    r"(?:Генеральный директор|директор|руководитель)[^\n]{0,40}?([А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+){2,3})",
-    re.IGNORECASE,
-)
 
 
 class CheckoParser(BaseParser):
@@ -44,21 +38,23 @@ class CheckoParser(BaseParser):
         self._settings = settings or SETTINGS
 
     def fetch_categories(self) -> list[dict]:
-        """Fetch OKVED section categories (A–U) from activity modal."""
-        categories, _ = self._fetch_filters()
+        categories, _ = self.fetch_filters()
         return categories
 
     def fetch_regions(self) -> list[dict]:
-        """Fetch Russian regions/subjects from region modal."""
-        _, regions = self._fetch_filters()
+        _, regions = self.fetch_filters()
         return regions
 
-    def _fetch_filters(self) -> tuple[list[dict], list[dict]]:
+    def fetch_filters(self) -> tuple[list[dict], list[dict]]:
         driver = self._driver_factory()
         try:
             self._open_page(driver)
-            categories = self._scrape_activity_modal(driver)
-            regions = self._scrape_regions_modal(driver)
+            categories = checko_sidebar.scrape_categories_from_sidebar(driver)
+            regions = checko_sidebar.scrape_regions_from_sidebar(driver)
+            if not categories:
+                categories = self._scrape_activity_modal_fallback(driver)
+            if not regions:
+                regions = self._scrape_regions_modal_fallback(driver)
             return categories, regions
         finally:
             driver.quit()
@@ -70,18 +66,64 @@ class CheckoParser(BaseParser):
     ) -> list[CompanyRecord]:
         driver = self._driver_factory()
         try:
-            return self._run_task_with_driver(driver, params, progress)
+            if len(params.regions) <= 1:
+                return self._run_task_with_driver(driver, params, progress)
+            return self._run_task_multi_region(driver, params, progress)
         finally:
             driver.quit()
+
+    def _run_task_multi_region(
+        self,
+        driver: WebDriver,
+        params: TaskParams,
+        progress: ProgressCallback,
+    ) -> list[CompanyRecord]:
+        collected: list[CompanyRecord] = []
+        seen_urls: set[str] = set()
+        limit = params.limit
+
+        for idx, region in enumerate(params.regions):
+            if len(collected) >= limit:
+                break
+            sub = TaskParams(
+                site=params.site,
+                category_paths=params.category_paths,
+                regions=[region],
+                status=params.status,
+                okved_filter=params.okved_filter,
+                revenue_min_mln=params.revenue_min_mln,
+                revenue_max_mln=params.revenue_max_mln,
+                limit=limit - len(collected),
+            )
+            self._emit(
+                progress,
+                5 + int(5 * idx / max(len(params.regions), 1)),
+                f"Регион {region} ({idx + 1}/{len(params.regions)})…",
+            )
+            batch = self._run_task_with_driver(driver, sub, progress, reset_page=True)
+            for rec in batch:
+                key = rec.company_name.lower()
+                if key in seen_urls:
+                    continue
+                seen_urls.add(key)
+                collected.append(rec)
+                if len(collected) >= limit:
+                    break
+
+        self._emit(progress, 100, f"Готово: {len(collected)} компаний")
+        return collected[:limit]
 
     def _run_task_with_driver(
         self,
         driver: WebDriver,
         params: TaskParams,
         progress: ProgressCallback,
+        *,
+        reset_page: bool = False,
     ) -> list[CompanyRecord]:
-        self._emit(progress, 5, "Открытие браузера…")
-        self._open_page(driver)
+        if reset_page or "search/advanced" not in (driver.current_url or ""):
+            self._emit(progress, 5, "Открытие браузера…")
+            self._open_page(driver)
         self._detect_captcha(driver)
 
         self._emit(progress, 10, "Заполнение фильтров…")
@@ -109,7 +151,7 @@ class CheckoParser(BaseParser):
                 if len(collected) >= limit:
                     break
                 try:
-                    record = self._parse_company_page(driver, href)
+                    record = self._parse_company_page(driver, href, params)
                     if record and record.company_name:
                         collected.append(record)
                         pct = 10 + int(80 * len(collected) / max(limit, 1))
@@ -125,7 +167,8 @@ class CheckoParser(BaseParser):
             if len(collected) >= limit:
                 break
 
-        self._emit(progress, 100, f"Готово: {len(collected)} компаний")
+        if len(params.regions) <= 1:
+            self._emit(progress, 100, f"Готово: {len(collected)} компаний")
         return collected[:limit]
 
     def _open_page(self, driver: WebDriver) -> None:
@@ -133,6 +176,10 @@ class CheckoParser(BaseParser):
         WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
             EC.presence_of_element_located((By.CSS_SELECTOR, "main"))
         )
+        try:
+            checko_sidebar.wait_for_accordion(driver)
+        except TimeoutException:
+            pass
         time.sleep(1)
 
     def _open_modal_by_value(self, driver: WebDriver, value_substr: str) -> None:
@@ -160,30 +207,31 @@ class CheckoParser(BaseParser):
         body = driver.find_element(By.CSS_SELECTOR, sel.MODAL_BODY)
         return [ln.strip() for ln in body.text.split("\n") if ln.strip()]
 
-    def _scrape_activity_modal(self, driver: WebDriver) -> list[dict]:
+    def _scrape_activity_modal_fallback(self, driver: WebDriver) -> list[dict]:
         self._open_modal_by_value(driver, sel.ACTIVITY_INPUT_VALUE)
         categories = []
         for line in self._modal_body_lines(driver):
-            m = sel.CATEGORY_LINE.match(line)
+            m = sel.CATEGORY_TOP_LINE.match(line)
             if m:
                 categories.append(
-                    {"category_code": m.group(1), "category_name": f"{m.group(1)} {m.group(2)}"}
+                    {
+                        "category_code": m.group(1),
+                        "category_name": f"{m.group(1)} {m.group(2)}",
+                    }
                 )
         self._close_modal(driver)
-        logger.info("Fetched %d categories", len(categories))
+        logger.info("Modal fallback: %d categories", len(categories))
         return categories
 
-    def _scrape_regions_modal(self, driver: WebDriver) -> list[dict]:
+    def _scrape_regions_modal_fallback(self, driver: WebDriver) -> list[dict]:
         self._open_modal_by_value(driver, sel.REGION_INPUT_VALUE)
         regions: list[dict] = []
         seen: set[str] = set()
-
         districts = [
             ln
             for ln in self._modal_body_lines(driver)
-            if sel.FEDERAL_DISTRICT_SUFFIX in ln.lower() and "arrow" not in ln.lower()
+            if sel.FEDERAL_DISTRICT_SUFFIX in ln.lower()
         ]
-
         for district in districts:
             self._click_modal_row(driver, district)
             time.sleep(0.8)
@@ -195,11 +243,11 @@ class CheckoParser(BaseParser):
                         {
                             "region_code": m.group(1),
                             "region_name": m.group(2).strip(),
+                            "district": district,
                         }
                     )
-
         self._close_modal(driver)
-        logger.info("Fetched %d regions", len(regions))
+        logger.info("Modal fallback: %d regions", len(regions))
         return regions
 
     def _click_modal_row(self, driver: WebDriver, text: str) -> None:
@@ -217,56 +265,19 @@ class CheckoParser(BaseParser):
             text,
         )
 
-    def _select_modal_items(
-        self,
-        driver: WebDriver,
-        value_substr: str,
-        names: list[str],
-    ) -> None:
-        self._open_modal_by_value(driver, value_substr)
-        for name in names:
-            search_inputs = driver.find_elements(By.CSS_SELECTOR, sel.MODAL_SEARCH_INPUT)
-            if search_inputs:
-                search_inputs[0].clear()
-                search_inputs[0].send_keys(name)
-                time.sleep(1)
-            self._click_modal_row_by_substring(driver, name)
-            time.sleep(0.3)
-        self._close_modal(driver)
-
-    def _click_modal_row_by_substring(self, driver: WebDriver, substring: str) -> None:
-        driver.execute_script(
-            """
-            const sub = arguments[0].toLowerCase();
-            const nodes = document.querySelectorAll('.modal.show .q-checkbox, .modal.show .modal-body *');
-            for (const el of nodes) {
-                const t = (el.innerText || '').trim();
-                if (!t || t.length > 120) continue;
-                const tl = t.toLowerCase();
-                if (tl.startsWith(sub + ' ') || tl === sub || tl.includes(sub)) {
-                    el.click();
-                    return true;
-                }
-            }
-            return false;
-            """,
-            substring,
-        )
-
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
-        if params.category_code:
-            self._select_modal_items(
-                driver,
-                sel.ACTIVITY_INPUT_VALUE,
-                [params.category_code],
-            )
-
+        if params.category_paths:
+            checko_sidebar.select_category_paths(driver, params.category_paths)
         if params.regions:
-            self._select_modal_items(driver, sel.REGION_INPUT_VALUE, params.regions)
-
+            checko_sidebar.select_regions(driver, params.regions)
         self._set_status(driver, params.status)
         self._fill_okved_filter(driver, params.okved_filter)
-        self._fill_revenue(driver, params.revenue_min_mln, params.revenue_max_mln)
+        checko_sidebar.set_financial_revenue(
+            driver,
+            params.revenue_min_mln,
+            params.revenue_max_mln,
+            rubles_per_mln=REVENUE_RUBLES_PER_MLN,
+        )
 
     def _set_status(self, driver: WebDriver, status: str) -> None:
         toggles = driver.find_elements(By.CSS_SELECTOR, sel.Q_TOGGLE)
@@ -291,32 +302,6 @@ class CheckoParser(BaseParser):
                 inp.clear()
                 inp.send_keys(okved_filter.strip())
                 return
-
-    def _fill_revenue(self, driver: WebDriver, min_mln: float, max_mln: float) -> None:
-        if min_mln <= 0 and max_mln <= 0:
-            return
-        toggles = driver.find_elements(By.CSS_SELECTOR, sel.Q_TOGGLE)
-        for t in toggles:
-            if sel.REVENUE_TOGGLE_LABEL in (t.text or ""):
-                if t.get_attribute("aria-checked") != "true":
-                    driver.execute_script("arguments[0].click();", t)
-                time.sleep(0.5)
-                break
-
-        inputs = [
-            inp
-            for inp in driver.find_elements(By.CSS_SELECTOR, "input.q-field__native")
-            if inp.is_displayed() and not inp.get_attribute("readonly") and inp.get_attribute("type") != "search"
-        ]
-        revenue_inputs = inputs[-2:] if len(inputs) >= 2 else inputs
-        values = []
-        if min_mln > 0:
-            values.append(str(int(min_mln * REVENUE_RUBLES_PER_MLN)))
-        if max_mln > 0:
-            values.append(str(int(max_mln * REVENUE_RUBLES_PER_MLN)))
-        for inp, val in zip(revenue_inputs, values):
-            inp.clear()
-            inp.send_keys(val)
 
     def _click_apply(self, driver: WebDriver) -> None:
         driver.execute_script(
@@ -359,7 +344,12 @@ class CheckoParser(BaseParser):
             time.sleep(2)
         return bool(clicked)
 
-    def _parse_company_page(self, driver: WebDriver, path: str) -> CompanyRecord | None:
+    def _parse_company_page(
+        self,
+        driver: WebDriver,
+        path: str,
+        params: TaskParams,
+    ) -> CompanyRecord | None:
         url = f"https://checko.ru{path}" if path.startswith("/") else path
         driver.get(url)
         WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
@@ -368,44 +358,15 @@ class CheckoParser(BaseParser):
         time.sleep(1)
         self._detect_captcha(driver)
 
-        name = driver.find_element(By.CSS_SELECTOR, sel.COMPANY_NAME).text.strip()
-        phones = [
-            (el.text or "").strip() or el.get_attribute("href", "").replace("tel:", "")
-            for el in driver.find_elements(By.CSS_SELECTOR, sel.PHONE_LINK)
-        ]
-        phones = normalize_phones(phones)
-
         body = driver.find_element(By.TAG_NAME, "body").text
-        okved = ""
-        codes = OKVED_CODE_RE.findall(body)
-        for code in codes:
-            if len(code) <= 8 and not code.startswith("77"):
-                okved = code
-                break
-
-        category = ""
-        cat_m = re.search(r"ОКВЭД[^\"]*\"([^\"]+)\"", body)
-        if cat_m:
-            category = cat_m.group(1).strip()
-        elif "ОКВЭД" in body:
-            snip = re.search(r"ОКВЭД[^\n]{0,120}", body)
-            if snip:
-                category = snip.group(0).replace("ОКВЭД", "").strip(" :-")
-
-        leaders: list[str] = []
-        for m in LEADER_RE.finditer(body):
-            name_part = m.group(1).strip()
-            if (
-                name_part
-                and len(name_part.split()) >= 2
-                and "является" not in name_part.lower()
-                and name_part not in leaders
-            ):
-                leaders.append(name_part)
+        name = checko_card.parse_company_name(driver)
+        phones = checko_card.parse_phones(driver)
+        category = checko_card.parse_activities(body, params.category_paths)
+        leaders = checko_card.parse_leaders(body)
 
         return CompanyRecord(
             company_name=name,
-            okved=okved,
+            okved=extract_okved(body),
             category=category,
             phones=phones,
             leaders=leaders,
@@ -425,9 +386,3 @@ class CheckoParser(BaseParser):
     def _emit(progress: ProgressCallback, pct: int, msg: str) -> None:
         if progress:
             progress(pct, msg)
-
-
-def normalize_phones(raw: str | list[str]) -> list[str]:
-    if isinstance(raw, str):
-        raw = [p.strip() for p in raw.replace(";", ",").split(",") if p.strip()]
-    return [p for p in raw if p]

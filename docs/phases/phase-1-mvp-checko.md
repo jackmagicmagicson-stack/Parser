@@ -6,102 +6,76 @@
 **Зависит от:** [Phase 0](./phase-0-foundation.md)  
 **Архитектура:** [04-parsers-checko.md](../architecture/04-parsers-checko.md), [02-gui-architecture.md](../architecture/02-gui-architecture.md)
 
+**Статус:** реализовано; расширено sidebar-аккордеоном и карточкой `#cn` (2026-05).
+
 ---
 
 ## Подфазы
 
 ### 1.1 Разведка DOM (0.5–1 день)
 
-**Q1–Q3 закрыты** — см. [open-questions.md](../open-questions.md). Остаётся разведка **реализации** мультивыбора регионов на форме checko.
-
-- [ ] Открыть https://checko.ru/search/advanced в Chrome DevTools
-- [ ] Зафиксировать селекторы в `parsers/selectors/checko.py`:
-  - список категорий / ОКВЭД
-  - **мультивыбор регионов** (виджет, чекбоксы)
-  - статус (действующее/недействующее)
-  - выручка от/до (**единицы на сайте** — сверить с вводом в млн)
-  - кнопка поиска
-  - карточка компании: `okved`, `category`, телефоны, руководство
-- [ ] Записать скриншоты/заметки в `docs/research/checko-dom.md` (опционально)
+- [x] Открыть https://checko.ru/search/advanced в Chrome DevTools
+- [x] Зафиксировать селекторы в `parsers/selectors/checko.py`
+- [x] Заметки в `docs/research/checko-dom.md`
 
 ### 1.2 Парсер категорий и регионов
 
-- [ ] `CheckoParser.fetch_categories()`:
-  1. `driver.get(ADVANCED_SEARCH_URL)`
-  2. wait for filter container
-  3. extract categories: `[{category_code, category_name}, ...]`
-  4. extract regions: `[{region_code, region_name}, ...]`
-- [ ] `CategoryDB.save_categories_for_site("checko", categories)`
-- [ ] `CategoryDB.save_regions_for_site("checko", regions)`
-- [ ] Unit-тест save/load (без Selenium)
+- [x] `CheckoParser.fetch_filters()` — sidebar `#select-accordion` (3 уровня ОКВЭД, 2 уровня регионов)
+- [x] `CheckoParser.fetch_categories()` / `fetch_regions()`
+- [x] `CategoryDB.save_categories_for_site("checko", categories)`
+- [x] `CategoryDB.save_regions_for_site("checko", regions)`
+- [x] Unit-тест save/load (`tests/test_category_db.py`)
 
 ### 1.3 GUI вкладка Checko
 
-- [ ] `ui/widgets/checko_tab.py`:
-  - QPushButton: «Обновить категории», «Запустить задачу»
-  - QComboBox: категории (из SQLite)
-  - **QListWidget**: регионы с мультивыбором (из SQLite)
-  - QComboBox: статус
-  - QLineEdit: ОКВЭД фильтр (CSV)
-  - **QDoubleSpinBox × 2**: выручка от/до (**млн руб.**)
-  - QSpinBox: количество компаний
-  - QProgressBar + QLabel: статус
-- [ ] При старте вкладки — `load_categories_for_site("checko")` → заполнить ComboBox
+- [x] `ui/widgets/checko_tab.py` + `site_filter_layout` — 3 карточки, `CategoryAccordion`, `RegionAccordion`
+- [x] При старте — `load_categories_for_site("checko")`
 
 ### 1.4 Worker и сигналы
 
-- [ ] `ui/workers/parse_worker.py`:
-  - `ParseWorker(QRunnable)` с сигналами через `QObject` bridge
-  - Сигналы: `progress(int, str)`, `finished(list)`, `error(str)`
-- [ ] Кнопки дизейблятся на время задачи
-- [ ] Логи в статус-лейбл и `logs/app.log`
+- [x] `ui/workers/parse_worker.py` — `progress`, `finished`, `error`
+- [x] Кнопки и фильтры disabled на время задачи
+- [x] Логи в статус-лейбл и `logs/app.log`
 
 ### 1.5 Парсер задачи (run_task)
 
-- [ ] `CheckoParser.run_task(TaskParams)`:
-  1. Открыть advanced search
-  2. Заполнить форму по параметрам
-  3. Submit, дождаться выдачи
-  4. Цикл по страницам до `limit` или `MAX_PAGES`
-  5. Для каждой компании: name, **okved**, category, phones, leaders
-  6. `time.sleep(SLEEP_BETWEEN_REQUESTS)` между переходами
-- [ ] Обработка пустой выдачи и таймаутов (`WebDriverWait`)
+- [x] `CheckoParser.run_task(TaskParams)` — форма, пагинация, поля компании
+- [x] `SLEEP_BETWEEN_REQUESTS`, таймауты
 
 ### 1.6 JSON export
 
-- [ ] `export/json_exporter.py` — `save_companies(records, path)`
-- [ ] Формат: [architecture/06-json-output.md](../architecture/06-json-output.md)
-- [ ] **QFileDialog.getSaveFileName** в `_on_finished` (main thread)
+- [x] `export/json_exporter.py`
+- [x] `QFileDialog.getSaveFileName` в `_on_task_finished`
+- [x] Unit-тест (`tests/test_json_exporter.py`)
 
 ### 1.7 Интеграция end-to-end
 
-- [ ] Связать кнопку «Запустить задачу» → worker → parser → Save As → JSON → QMessageBox
-- [ ] Кнопка «Обновить категории» → worker → fetch_categories → refresh ComboBox
+- [x] «Запустить задачу» → worker → parser → Save As → JSON
+- [x] «Обновить категории» → worker → `fetch_filters()` → SQLite → refresh UI
 
 ### 1.8 Ручное тестирование
 
 | Сценарий | Ожидание |
 |----------|----------|
-| Первый запуск, пустая БД | ComboBox пуст, подсказка «Обновите категории» |
-| Обновить категории | ≥1 запись в SQLite, ComboBox заполнен |
-| Задача limit=5, Москва + МО | JSON с ≤5 объектами, поля incl. `okved` + `category` |
-| Мультивыбор 0 регионов | Блокировка запуска, сообщение в GUI |
-| Неверный ОКВЭД | Сообщение об ошибке или пустой результат |
-| Параллельный клик | Кнопки disabled, нет второго браузера |
+| Первый запуск, пустая БД | Аккордеоны пусты, подсказка «Обновить категории» |
+| Обновить категории | ≥1 запись в SQLite, иерархия в аккордеоне |
+| Задача limit=5, Москва + МО | JSON с ≤5 объектами |
+| Мультивыбор 0 регионов | Блокировка запуска |
+| Параллельный клик | Кнопки и фильтры disabled |
 
 ---
 
 ## Критерии завершения (MVP release)
 
-Все пункты из [MVP.md](../MVP.md) — раздел «Критерии приёмки MVP».
+См. [MVP.md](../MVP.md) — раздел «Критерии приёмки MVP». Проверяются вручную на macOS или Windows.
 
 ---
 
 ## Технический долг (допустим в MVP)
 
 - Нет кнопки «Отмена» (Phase 3)
-- Селекторы могут быть хрупкими — вынести в один файл
-- Нет автотестов Selenium (только ручные)
+- Селекторы могут быть хрупкими
+- Нет автотестов Selenium
 
 ---
 
@@ -111,4 +85,4 @@
 - JSON в едином формате
 - Документированные селекторы
 
-**Следующий шаг:** [Phase 2 — Kontur Compass](./phase-2-kontur-compass.md)
+**Следующий шаг:** [Phase 3 — Enhancements](./phase-3-enhancements.md)

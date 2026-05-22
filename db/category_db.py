@@ -33,6 +33,21 @@ CREATE TABLE IF NOT EXISTS regions (
 CREATE INDEX IF NOT EXISTS idx_regions_site ON regions(site);
 """
 
+_CACHE_TABLES: dict[str, dict[str, str]] = {
+    "categories": {
+        "table": "categories",
+        "code_col": "category_code",
+        "name_col": "category_name",
+        "order_col": "category_name",
+    },
+    "regions": {
+        "table": "regions",
+        "code_col": "region_code",
+        "name_col": "region_name",
+        "order_col": "region_name",
+    },
+}
+
 
 class CategoryDB:
     def __init__(self, db_path: Path | str) -> None:
@@ -51,89 +66,78 @@ class CategoryDB:
             conn.commit()
 
     def load_categories_for_site(self, site: str) -> list[dict]:
-        """Load categories for a site. Phase 0: full implementation."""
-        with self._connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT category_code, category_name, last_updated
-                FROM categories
-                WHERE site = ?
-                ORDER BY category_name COLLATE NOCASE
-                """,
-                (site,),
-            ).fetchall()
-        return [dict(row) for row in rows]
+        """Load categories for a site."""
+        return self._load_for_site("categories", site)
 
     def save_categories_for_site(self, site: str, categories: list[dict]) -> None:
-        """Upsert categories for a site. Phase 0: full implementation."""
-        now = datetime.now(timezone.utc).isoformat()
-        with self._connect() as conn:
-            for cat in categories:
-                conn.execute(
-                    """
-                    INSERT INTO categories (site, category_code, category_name, last_updated)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(site, category_code) DO UPDATE SET
-                        category_name = excluded.category_name,
-                        last_updated = excluded.last_updated
-                    """,
-                    (site, cat["category_code"], cat["category_name"], now),
-                )
-            codes = {c["category_code"] for c in categories}
-            if codes:
-                placeholders = ",".join("?" * len(codes))
-                conn.execute(
-                    f"""
-                    DELETE FROM categories
-                    WHERE site = ? AND category_code NOT IN ({placeholders})
-                    """,
-                    (site, *codes),
-                )
-            else:
-                conn.execute("DELETE FROM categories WHERE site = ?", (site,))
-            conn.commit()
-        logger.info("Saved %d categories for site=%s", len(categories), site)
+        """Upsert categories for a site."""
+        self._save_for_site("categories", site, categories)
 
     def load_regions_for_site(self, site: str) -> list[dict]:
         """Load regions for a site."""
+        return self._load_for_site("regions", site)
+
+    def save_regions_for_site(self, site: str, regions: list[dict]) -> None:
+        """Upsert regions for a site."""
+        self._save_for_site("regions", site, regions)
+
+    def _load_for_site(self, kind: str, site: str) -> list[dict]:
+        meta = _CACHE_TABLES[kind]
         with self._connect() as conn:
             rows = conn.execute(
-                """
-                SELECT region_code, region_name, last_updated
-                FROM regions
+                f"""
+                SELECT {meta["code_col"]}, {meta["name_col"]}, last_updated
+                FROM {meta["table"]}
                 WHERE site = ?
-                ORDER BY region_name COLLATE NOCASE
+                ORDER BY {meta["order_col"]} COLLATE NOCASE
                 """,
                 (site,),
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def save_regions_for_site(self, site: str, regions: list[dict]) -> None:
-        """Upsert regions for a site."""
+    def _save_for_site(self, kind: str, site: str, items: list[dict]) -> None:
+        meta = _CACHE_TABLES[kind]
+        code_key = meta["code_col"]
+        name_key = meta["name_col"]
+        table = meta["table"]
         now = datetime.now(timezone.utc).isoformat()
+
         with self._connect() as conn:
-            for reg in regions:
+            for item in items:
                 conn.execute(
-                    """
-                    INSERT INTO regions (site, region_code, region_name, last_updated)
+                    f"""
+                    INSERT INTO {table} (site, {code_key}, {name_key}, last_updated)
                     VALUES (?, ?, ?, ?)
-                    ON CONFLICT(site, region_code) DO UPDATE SET
-                        region_name = excluded.region_name,
+                    ON CONFLICT(site, {code_key}) DO UPDATE SET
+                        {name_key} = excluded.{name_key},
                         last_updated = excluded.last_updated
                     """,
-                    (site, reg["region_code"], reg["region_name"], now),
+                    (site, item[code_key], item[name_key], now),
                 )
-            codes = {r["region_code"] for r in regions}
+            codes = {item[code_key] for item in items}
             if codes:
                 placeholders = ",".join("?" * len(codes))
                 conn.execute(
                     f"""
-                    DELETE FROM regions
-                    WHERE site = ? AND region_code NOT IN ({placeholders})
+                    DELETE FROM {table}
+                    WHERE site = ? AND {code_key} NOT IN ({placeholders})
                     """,
                     (site, *codes),
                 )
             else:
-                conn.execute("DELETE FROM regions WHERE site = ?", (site,))
+                conn.execute(f"DELETE FROM {table} WHERE site = ?", (site,))
             conn.commit()
-        logger.info("Saved %d regions for site=%s", len(regions), site)
+
+        logger.info("Saved %d %s for site=%s", len(items), kind, site)
+
+    def count_cache_rows(self, site: str) -> int:
+        """Total cached categories + regions rows (for status bar display)."""
+        with self._connect() as conn:
+            total = 0
+            for meta in _CACHE_TABLES.values():
+                row = conn.execute(
+                    f"SELECT COUNT(*) AS n FROM {meta['table']} WHERE site = ?",
+                    (site,),
+                ).fetchone()
+                total += int(row["n"])
+        return total

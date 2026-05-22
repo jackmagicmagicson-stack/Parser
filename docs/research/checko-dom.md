@@ -1,63 +1,52 @@
-# Checko.ru — DOM research (Phase 1)
+# Checko.ru — DOM research
 
 **URL:** https://checko.ru/search/advanced  
-**UI stack:** Quasar (q-field, q-toggle, q-checkbox, Bootstrap modal)  
-**Date:** 2026-05-21
+**UI stack:** Bootstrap `#select-accordion`, Quasar (`q-checkbox`, `q-toggle`, `q-field`)  
+**Date:** 2026-05-22
 
-## Filter form
+## Sidebar filters (`#select-accordion`)
 
-| Filter | UI element | Notes |
-|--------|------------|-------|
-| Виды деятельности | Readonly `input.q-field__native`, value «Все виды деятельности» | Opens modal with OKVED sections **A–U** |
-| Регион | Readonly input, value «Все регионы» | Modal with federal districts; click district to expand subjects (`77 Москва`, …) |
-| Статус | `q-toggle` «Только действующие» | `aria-checked` true/false |
-| ОКВЭД (фильтр) | Editable `input.q-field__native` | CSV codes in one field |
-| Выручка | `q-toggle` «Выручка за YYYY год» | Enables min/max numeric inputs |
-| Поиск | Button «Применить» | Scroll into view before click |
+| Section (header text) | Behaviour |
+|------------------------|-----------|
+| Виды деятельности | Accordion up to **3 levels**; leaf rows use `.q-checkbox` |
+| Регион | **2 levels**: federal district → subject (`77 Москва`, …) |
+| Финансовая отчётность | Toggle enables revenue inputs; **От** / **До** in rubles |
 
-## Мультивыбор регионов
+Parser module: `parsers/checko_sidebar.py`  
+Selectors: `parsers/selectors/checko.py`
 
-1. Click readonly region input → modal opens.
-2. Expand federal district (click row text, e.g. «Центральный федеральный округ»).
-3. Click subject rows (`77 Москва`, `50 Московская область`) — toggles selection.
-4. Optional: «Быстрый поиск» in modal to filter by name.
-5. Click «Готово».
+### Applying filters (task run)
 
-`TaskParams.regions` uses **region names** as shown in modal (e.g. `Москва`, `Московская область`). Parser matches line text containing the name.
+1. Expand section by header keywords.
+2. For each selected OKVED path: expand parent nodes → click matching `.q-checkbox`.
+3. For each region: expand district → click subject checkbox.
+4. Status: global `q-toggle` «Только действующие».
+5. OKVED text filter: editable `input.q-field__native` (non-readonly).
+6. Revenue: open «Финансовая отчётность» → enable toggle → fill min/max inputs (`млн × 1_000_000` rubles).
+7. Click «Применить».
 
-**Fallback:** If multi-region fails, run one search per region and merge results (dedupe by company URL).
+**Multi-region:** if one search cannot combine regions, parser runs per region and dedupes by company name.
 
-## Категории (ComboBox)
+Legacy Bootstrap modals remain as **fallback** for cache refresh when sidebar scrape returns empty.
 
-Top-level sections **A–U** from activity modal (e.g. `F Строительство`).  
-`category_code` = letter (`F`), `category_name` = full line.
+## Company card (`/company/...`)
 
-Deeper OKVED tree available via `arrow_forward_ios` — MVP uses top-level only.
-
-## Выручка (млн руб. в GUI)
-
-Form inputs accept values in **rubles**. Parser converts:
-
-`value_rub = revenue_*_mln * 1_000_000`
-
-## Результаты поиска
-
-- Companies listed on the same page (sidebar/list), links: `/company/{slug}`.
-- ~25 links per page without visible «Далее» in tests; MVP `limit` ≤ 25 per page is safe.
-- Pagination: use `.q-pagination` if present; otherwise single page.
-
-## Карточка компании
-
-| JSON field | Source |
-|------------|--------|
-| `company_name` | `h1` |
+| JSON field | DOM / logic |
+|------------|-------------|
+| `company_name` | `h1#cn` |
+| `category` | Section «Вид деятельности» — only lines matching `TaskParams.category_paths` |
+| `leaders` | Director block + «Учредители» — all FIO (regex) |
 | `phones` | `a[href^='tel:']` |
-| `okved` | Regex `\d{2}\.\d{1,2}(\.\d{1,2})?` in page text / OKVED blocks |
-| `category` | Text after «ОКВЭД» / activity description |
-| `leaders` | Lines matching director / руководитель patterns |
+| `okved` | First OKVED code in body text |
 
-## Риски
+Module: `parsers/checko_card.py`
 
-- Dynamic field IDs (`f_{uuid}`) — use label/value-based locators, not IDs.
-- CAPTCHA / 429 — abort with user message.
-- Year in revenue toggle label changes annually — match `contains(.,'Выручка за')`.
+## Cache (SQLite)
+
+- `category_code`: hierarchical path (`F`, `F/41`, `F/41.20`)
+- `region_code` / `region_name`; optional `district` during scrape (stripped before save)
+
+## Risks
+
+- SPA may change accordion markup — prefer header text, not fixed indices.
+- CAPTCHA / rate limits — abort with user message.
