@@ -45,16 +45,27 @@ class CheckoParser(BaseParser):
         _, regions = self.fetch_filters()
         return regions
 
-    def fetch_filters(self) -> tuple[list[dict], list[dict]]:
+    def fetch_filters(
+        self,
+        progress: ProgressCallback = None,
+    ) -> tuple[list[dict], list[dict]]:
         driver = self._driver_factory()
         try:
+            self._emit(progress, 5, "Открытие checko.ru…")
             self._open_page(driver)
+            self._emit(progress, 15, "Загрузка видов деятельности…")
             categories = checko_sidebar.scrape_categories_from_sidebar(driver)
+            self._emit(progress, 50, "Загрузка регионов…")
             regions = checko_sidebar.scrape_regions_from_sidebar(driver)
             if not categories:
                 categories = self._scrape_activity_modal_fallback(driver)
             if not regions:
                 regions = self._scrape_regions_modal_fallback(driver)
+            self._emit(
+                progress,
+                100,
+                f"Готово: {len(categories)} категорий, {len(regions)} регионов",
+            )
             return categories, regions
         finally:
             driver.quit()

@@ -277,3 +277,11 @@ def build_site_filter_body(
 
     root.addWidget(footer_host)
     root.addStretch(1)
+
+
+def build_site_filter_layout(
+    host: QWidget,
+    **kwargs,
+) -> None:
+    """Alias for build_site_filter_body (used by CheckoTab)."""
+    build_site_filter_body(host, **kwargs)
