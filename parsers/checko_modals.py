@@ -344,3 +344,107 @@ def select_regions(driver: WebDriver, region_names: list[str]) -> None:
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
     close_filter_modal(driver)
+
+
+def wait_for_page_ready(driver: WebDriver) -> None:
+    """Wait until advanced search form is usable (modals + filters; no sidebar required)."""
+    WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, sel.PAGE_MAIN))
+    )
+    WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, sel.FILTER_READONLY_INPUT))
+    )
+
+
+def _find_financial_scope(driver: WebDriver):
+    """Financial reporting block: accordion section or inline filter group on main."""
+    return driver.execute_script(
+        """
+        const keys = ['финансов', 'отчётност', 'отчетност'];
+        const items = document.querySelectorAll(
+            '#select-accordion .accordion-item, main .accordion-item, .accordion-item'
+        );
+        for (const item of items) {
+            const head = (item.querySelector('.accordion-button') || item).innerText || '';
+            if (keys.some(k => head.toLowerCase().includes(k))) {
+                const btn = item.querySelector('.accordion-button');
+                if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+                const body = item.querySelector('.accordion-body, .accordion-collapse');
+                if (body) return body;
+                return item;
+            }
+        }
+        for (const el of document.querySelectorAll('main .mb-4, main fieldset, main section')) {
+            const t = (el.innerText || '').slice(0, 200).toLowerCase();
+            if (keys.some(k => t.includes(k)) && t.length < 400) return el;
+        }
+        return document.querySelector('main') || document.body;
+        """
+    )
+
+
+def set_financial_revenue(
+    driver: WebDriver,
+    min_mln: float,
+    max_mln: float,
+    *,
+    rubles_per_mln: int = 1_000_000,
+) -> None:
+    """Enable revenue filter toggle and fill От/До (рубли) in financial section."""
+    if min_mln <= 0 and max_mln <= 0:
+        return
+
+    scope = _find_financial_scope(driver)
+    if not scope:
+        logger.warning("Financial reporting block not found")
+        return
+
+    driver.execute_script(
+        """
+        const root = arguments[0];
+        for (const t of root.querySelectorAll('.q-toggle')) {
+            const inner = t.querySelector('.q-toggle__inner');
+            const off = inner && inner.classList.contains('q-toggle__inner--falsy');
+            if (off || t.getAttribute('aria-checked') !== 'true') {
+                t.scrollIntoView({ block: 'center' });
+                t.click();
+                break;
+            }
+        }
+        """,
+        scope,
+    )
+    _sleep(0.5)
+
+    values: list[str] = []
+    if min_mln > 0:
+        values.append(str(int(min_mln * rubles_per_mln)))
+    if max_mln > 0:
+        values.append(str(int(max_mln * rubles_per_mln)))
+
+    filled = driver.execute_script(
+        """
+        const root = arguments[0];
+        const values = arguments[1];
+        const inputs = Array.from(root.querySelectorAll(
+            'input.q-field__native:not([readonly])'
+        )).filter(i => i.offsetParent !== null && !i.disabled);
+        const revenueInputs = inputs.filter(i => {
+            const ctx = (i.closest('label, .q-field, .mb-4') || {}).innerText || '';
+            return /выруч|финансов|revenue/i.test(ctx + (i.placeholder || ''));
+        });
+        const targets = revenueInputs.length >= values.length
+            ? revenueInputs.slice(0, values.length)
+            : inputs.slice(0, values.length);
+        for (let i = 0; i < values.length && i < targets.length; i++) {
+            targets[i].focus();
+            targets[i].value = values[i];
+            targets[i].dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return targets.length;
+        """,
+        scope,
+        values,
+    )
+    if not filled:
+        logger.warning("Could not fill financial revenue inputs in scope")

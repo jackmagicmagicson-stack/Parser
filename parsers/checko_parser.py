@@ -14,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.settings import SETTINGS
-from parsers import checko_card, checko_modals, checko_sidebar
+from parsers import checko_card, checko_modals
 from parsers.base_parser import BaseParser
 from parsers.company_text import REVENUE_RUBLES_PER_MLN, extract_okved
 from parsers.models import CompanyRecord, TaskParams
@@ -188,9 +188,11 @@ class CheckoParser(BaseParser):
             EC.presence_of_element_located((By.CSS_SELECTOR, "main"))
         )
         try:
-            checko_sidebar.wait_for_accordion(driver)
+            checko_modals.wait_for_page_ready(driver)
         except TimeoutException:
-            pass
+            WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, "main"))
+            )
         time.sleep(1)
 
     def _open_modal_by_value(self, driver: WebDriver, value_substr: str) -> None:
@@ -283,7 +285,7 @@ class CheckoParser(BaseParser):
             checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)
         self._fill_okved_filter(driver, params.okved_filter)
-        checko_sidebar.set_financial_revenue(
+        checko_modals.set_financial_revenue(
             driver,
             params.revenue_min_mln,
             params.revenue_max_mln,

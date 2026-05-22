@@ -1,7 +1,7 @@
 # Checko.ru — DOM research
 
 **URL:** https://checko.ru/search/advanced  
-**UI:** Quasar q-tree modals + sidebar `#select-accordion`  
+**UI:** Quasar q-tree modals + фильтры на `main.select-page` (sidebar `#select-accordion` опционален)  
 **Date:** 2026-05-22
 
 ## Виды деятельности — модалка `#activity_tree_modal`
@@ -28,7 +28,7 @@
 |----------|----------|
 | `category_paths` | Модалка видов деятельности → expand tree → клик `.q-checkbox` |
 | `regions` | Модалка регионов → expand округа → клик чекбокса субъекта |
-| Выручка | Sidebar «Финансовая отчётность» → toggle → От/До |
+| Выручка | Блок «Финансовая отчётность» на форме (accordion или inline) → toggle → От/До |
 | Статус | `q-toggle` «Только действующие» |
 
 ## GUI

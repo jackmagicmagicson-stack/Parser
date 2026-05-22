@@ -32,13 +32,15 @@ Q_TREE_ARROW = ".q-tree__arrow"
 Q_TREE_CHILDREN = ".q-tree__children"
 Q_CHECKBOX = ".q-checkbox"
 
-# Sidebar (financial reporting etc.)
+# Main filter form (desktop sidebar or inline blocks on select-page)
+PAGE_MAIN = "main.select-page, main"
+FILTER_READONLY_INPUT = "input.q-field__native[readonly]"
 SELECT_ACCORDION = "#select-accordion"
-ACCORDION_ITEM = "#select-accordion .accordion-item"
+ACCORDION_ITEM = "#select-accordion .accordion-item, main .accordion-item"
 ACCORDION_BUTTON = ".accordion-button"
 Q_TOGGLE = ".q-toggle"
 
-SECTION_FINANCIAL_KEYWORDS = ("финансов", "отчётност", "отчетност")
+SECTION_FINANCIAL_KEYWORDS = ("финансов", "отчётност", "отчетност", "выручк")
 
 # Form controls
 STATUS_TOGGLE_LABEL = "действующ"

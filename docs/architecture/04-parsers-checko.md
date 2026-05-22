@@ -17,7 +17,7 @@ class CheckoParser(BaseParser):
 
 Вспомогательные модули:
 
-- `parsers/checko_sidebar.py` — `#select-accordion`, чекбоксы, фин. отчётность
+- `parsers/checko_modals.py` — модалки q-tree (ОКВЭД, регионы), фин. отчётность на форме
 - `parsers/checko_card.py` — карточка компании (`#cn`, ЛПР, виды деятельности)
 - `parsers/category_paths.py` — пути ОКВЭД, сопоставление с задачей
 
