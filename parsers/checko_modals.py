@@ -1,0 +1,346 @@
+"""Activity and region filter modals (q-tree + q-checkbox) on checko.ru."""
+
+from __future__ import annotations
+
+import logging
+import time
+
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webdriver import WebDriver
+from selenium.webdriver.remote.webelement import WebElement
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+from parsers.category_paths import build_child_path
+from parsers.selectors import checko as sel
+
+logger = logging.getLogger(__name__)
+
+_JS_EXPAND_ALL_ARROWS = """
+const root = arguments[0];
+const maxRounds = arguments[1];
+for (let r = 0; r < maxRounds; r++) {
+    let clicked = false;
+    root.querySelectorAll('.q-tree__node--parent').forEach(node => {
+        const children = node.querySelector(':scope > .q-tree__node-collapsible .q-tree__children');
+        const visible = children && children.offsetParent !== null
+            && children.querySelectorAll(':scope > .q-tree__node').length > 0;
+        if (!visible) {
+            const arrow = node.querySelector(':scope > .q-tree__node-header .q-tree__arrow');
+            if (arrow) { arrow.click(); clicked = true; }
+        }
+    });
+    if (!clicked) break;
+}
+return true;
+"""
+
+_JS_COLLECT_TREE = """
+const root = arguments[0];
+const maxDepth = arguments[1];
+const out = [];
+
+function nodeLabel(node) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header) return '';
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    return (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+}
+
+function walk(node, parentPath, depth) {
+    if (depth > maxDepth) return;
+    const label = nodeLabel(node);
+    if (!label) return;
+    let path = parentPath;
+    const top = /^([A-ZА-Я])\\s+(.+)$/u.exec(label);
+    const code = /\\b(\\d{2}(?:\\.\\d{1,2}){0,2})\\b/.exec(label);
+    if (!parentPath && top) path = top[1];
+    else if (parentPath && code) path = parentPath + '/' + code[1];
+    else if (parentPath) path = parentPath + '/' + label.slice(0, 40);
+    else if (code) path = code[1];
+    else return;
+
+    out.push({ path, label, depth });
+
+    const wrap = node.querySelector(':scope > .q-tree__node-collapsible .q-tree__children');
+    if (!wrap) return;
+    wrap.querySelectorAll(':scope > .q-tree__node').forEach(child => walk(child, path, depth + 1));
+}
+
+root.querySelectorAll(':scope > .q-tree__node').forEach(n => walk(n, '', 1));
+return out;
+"""
+
+_JS_COLLECT_REGIONS = """
+const root = arguments[0];
+const out = [];
+let district = '';
+
+function nodeLabel(node) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header) return '';
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    return (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+}
+
+root.querySelectorAll('.q-tree__node').forEach(node => {
+    const label = nodeLabel(node);
+    if (!label) return;
+    if (/федеральный округ/i.test(label)) {
+        district = label;
+        return;
+    }
+    const m = label.match(/^(\\d{2})\\s+(.+)$/);
+    if (m) {
+        out.push({ code: m[1], name: m[2].trim(), district });
+    }
+});
+return out;
+"""
+
+_JS_TOGGLE_CHECKBOX = """
+const root = arguments[0];
+const target = arguments[1].toLowerCase();
+for (const box of root.querySelectorAll('.q-checkbox')) {
+    const t = (box.innerText || '').trim().toLowerCase();
+    if (!t) continue;
+    if (t === target || t.startsWith(target + ' ') || t.includes(target)) {
+        if (box.getAttribute('aria-checked') !== 'true') {
+            box.scrollIntoView({ block: 'center' });
+            box.click();
+        }
+        return true;
+    }
+}
+for (const node of root.querySelectorAll('.q-tree__node')) {
+    const header = node.querySelector('.q-tree__node-header');
+    if (!header) continue;
+    const t = (header.innerText || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+    if (!t || t.length > 120) continue;
+    if (t.startsWith(target + ' ') || t === target || t.includes(target)) {
+        const box = node.querySelector('.q-checkbox');
+        if (box && box.getAttribute('aria-checked') !== 'true') {
+            box.click();
+            return true;
+        }
+        header.scrollIntoView({ block: 'center' });
+        header.click();
+        return true;
+    }
+}
+return false;
+"""
+
+
+def _sleep(sec: float | None = None) -> None:
+    time.sleep(sec if sec is not None else sel.TREE_EXPAND_SLEEP)
+
+
+def open_filter_modal(driver: WebDriver, value_substr: str) -> None:
+    for inp in driver.find_elements(By.CSS_SELECTOR, "input.q-field__native[readonly]"):
+        if value_substr in (inp.get_attribute("value") or "").lower():
+            driver.execute_script("arguments[0].click();", inp)
+            WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, sel.MODAL_SHOW))
+            )
+            _sleep(sel.MODAL_WAIT)
+            return
+    raise TimeoutException(f"Не найдено поле фильтра: {value_substr}")
+
+
+def close_filter_modal(driver: WebDriver) -> None:
+    done = driver.find_elements(By.XPATH, sel.MODAL_DONE_BUTTON)
+    if done:
+        driver.execute_script("arguments[0].click();", done[0])
+    else:
+        close = driver.find_elements(By.CSS_SELECTOR, sel.MODAL_CLOSE)
+        if close:
+            close[0].click()
+    _sleep(0.5)
+
+
+def _find_tree(driver: WebDriver, selectors: str) -> WebElement | None:
+    for selector in selectors.split(","):
+        found = driver.find_elements(By.CSS_SELECTOR, selector.strip())
+        if found:
+            return found[0]
+    return None
+
+
+def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
+    """Open #activity_tree_modal, expand q-tree arrows, return hierarchical paths."""
+    open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
+    tree = _find_tree(driver, sel.ACTIVITY_TREE)
+    if tree is None:
+        logger.warning("Activity tree not found")
+        close_filter_modal(driver)
+        return []
+
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, sel.MAX_CATEGORY_DEPTH * 4)
+    _sleep(0.5)
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, sel.MAX_CATEGORY_DEPTH * 2)
+    _sleep(0.3)
+
+    raw = driver.execute_script(_JS_COLLECT_TREE, tree, sel.MAX_CATEGORY_DEPTH) or []
+    collected: dict[str, dict] = {}
+    for item in raw:
+        path = (item.get("path") or "").strip()
+        label = (item.get("label") or "").strip()
+        if not path or not label:
+            continue
+        if path not in collected:
+            collected[path] = {"category_code": path, "category_name": label}
+
+    close_filter_modal(driver)
+    rows = sorted(collected.values(), key=lambda r: r["category_code"])
+    logger.info("Activity tree modal: %d categories", len(rows))
+    return rows
+
+
+def scrape_region_tree_modal(driver: WebDriver) -> list[dict]:
+    """Open region modal, expand districts, collect subjects (checkbox rows)."""
+    open_filter_modal(driver, sel.REGION_INPUT_VALUE)
+    tree = _find_tree(driver, sel.REGION_TREE)
+    if tree is None:
+        regions = _scrape_regions_from_modal_body(driver)
+        close_filter_modal(driver)
+        return regions
+
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 12)
+    _sleep(0.6)
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 6)
+    _sleep(0.3)
+
+    raw = driver.execute_script(_JS_COLLECT_REGIONS, tree) or []
+    regions: list[dict] = []
+    seen: set[str] = set()
+    for item in raw:
+        code = str(item.get("code", "")).strip()
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        regions.append(
+            {
+                "region_code": code,
+                "region_name": item.get("name", code),
+                "district": item.get("district") or "",
+            }
+        )
+
+    close_filter_modal(driver)
+    regions.sort(key=lambda r: r["region_name"])
+    logger.info("Region tree modal: %d regions", len(regions))
+    return regions
+
+
+def _scrape_regions_from_modal_body(driver: WebDriver) -> list[dict]:
+    regions: list[dict] = []
+    seen: set[str] = set()
+    body = driver.find_element(By.CSS_SELECTOR, sel.MODAL_BODY)
+    current_district = ""
+    for line in body.text.split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        if sel.FEDERAL_DISTRICT_SUFFIX in line.lower():
+            current_district = line
+            _click_modal_row(driver, line)
+            _sleep(0.6)
+            continue
+        m = sel.REGION_LINE.match(line)
+        if m and m.group(1) not in seen:
+            seen.add(m.group(1))
+            regions.append(
+                {
+                    "region_code": m.group(1),
+                    "region_name": m.group(2).strip(),
+                    "district": current_district,
+                }
+            )
+    return regions
+
+
+def _click_modal_row(driver: WebDriver, text: str) -> None:
+    driver.execute_script(
+        """
+        const target = arguments[0];
+        for (const el of document.querySelectorAll('.modal.show .modal-body *')) {
+            if ((el.innerText || '').trim() === target) {
+                el.scrollIntoView({ block: 'center' });
+                el.click();
+                return;
+            }
+        }
+        """,
+        text,
+    )
+
+
+def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
+    if not paths:
+        return
+    open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
+    tree = _find_tree(driver, sel.ACTIVITY_TREE)
+    if tree is None:
+        close_filter_modal(driver)
+        return
+
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, sel.MAX_CATEGORY_DEPTH * 4)
+    _sleep(0.4)
+
+    for path in paths:
+        tail = path.split("/")[-1]
+        labels_to_try = [tail, path.replace("/", " ")]
+        for node in tree.find_elements(By.CSS_SELECTOR, sel.Q_TREE_NODE):
+            label = (
+                driver.execute_script(
+                    """
+                    const n = arguments[0];
+                    const h = n.querySelector('.q-tree__node-header');
+                    if (!h) return '';
+                    const c = h.cloneNode(true);
+                    c.querySelectorAll('.q-tree__arrow,i,.q-checkbox').forEach(e=>e.remove());
+                    return (c.innerText||'').trim();
+                    """,
+                    node,
+                )
+                or ""
+            )
+            if build_child_path("/".join(path.split("/")[:-1]), label) == path or label.startswith(
+                tail
+            ):
+                driver.execute_script(_JS_EXPAND_ALL_ARROWS, node, 3)
+        for label in labels_to_try:
+            if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, label):
+                _sleep(sel.CHECKBOX_CLICK_SLEEP)
+                break
+
+    close_filter_modal(driver)
+
+
+def select_regions(driver: WebDriver, region_names: list[str]) -> None:
+    if not region_names:
+        return
+    open_filter_modal(driver, sel.REGION_INPUT_VALUE)
+    tree = _find_tree(driver, sel.REGION_TREE)
+    if tree is None:
+        for name in region_names:
+            _click_modal_row(driver, name)
+            _sleep(sel.CHECKBOX_CLICK_SLEEP)
+        close_filter_modal(driver)
+        return
+
+    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 12)
+    _sleep(0.5)
+
+    for name in region_names:
+        if not driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, name):
+            m = sel.REGION_LINE.match(name.strip())
+            if m:
+                driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, f"{m.group(1)} {m.group(2)}")
+        _sleep(sel.CHECKBOX_CLICK_SLEEP)
+
+    close_filter_modal(driver)

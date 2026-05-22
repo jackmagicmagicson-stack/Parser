@@ -6,26 +6,39 @@ import re
 
 ADVANCED_SEARCH_URL = "https://checko.ru/search/advanced"
 
-# Sidebar filter panel (select-page)
-SELECT_ACCORDION = "#select-accordion"
-ACCORDION_ITEM = "#select-accordion .accordion-item"
-ACCORDION_BUTTON = ".accordion-button"
-ACCORDION_BODY = ".accordion-collapse.show .accordion-body, .accordion-body.show"
-Q_CHECKBOX = ".q-checkbox"
-Q_TOGGLE = ".q-toggle"
-
-SECTION_ACTIVITY_KEYWORDS = ("вид", "деятельност", "оквэд")
-SECTION_REGION_KEYWORDS = ("регион",)
-SECTION_FINANCIAL_KEYWORDS = ("финансов", "отчётност", "отчетност")
-
-# Legacy modal (fallback)
+# Filter triggers (readonly Quasar fields)
 ACTIVITY_INPUT_VALUE = "деятельност"
 REGION_INPUT_VALUE = "регион"
+
+# Activity / region modals (q-tree)
+ACTIVITY_MODAL = "#activity_tree_modal"
+ACTIVITY_TREE = "#activity_tree_modal .activity-tree, #vue_activity .activity-tree"
+REGION_MODAL = "#region_tree_modal, #regions_tree_modal"
+REGION_TREE = (
+    "#region_tree_modal .q-tree, #regions_tree_modal .q-tree, "
+    "#vue_region .q-tree, #vue_regions .q-tree"
+)
+
 MODAL_SHOW = ".modal.show"
 MODAL_BODY = ".modal.show .modal-body"
 MODAL_CLOSE = ".modal.show .btn-close"
 MODAL_DONE_BUTTON = "//div[contains(@class,'modal')]//button[contains(.,'Готово')]"
 MODAL_SEARCH_INPUT = ".modal.show input[placeholder*='Быстрый']"
+
+Q_TREE_NODE = ".q-tree__node"
+Q_TREE_NODE_PARENT = ".q-tree__node--parent"
+Q_TREE_HEADER = ".q-tree__node-header"
+Q_TREE_ARROW = ".q-tree__arrow"
+Q_TREE_CHILDREN = ".q-tree__children"
+Q_CHECKBOX = ".q-checkbox"
+
+# Sidebar (financial reporting etc.)
+SELECT_ACCORDION = "#select-accordion"
+ACCORDION_ITEM = "#select-accordion .accordion-item"
+ACCORDION_BUTTON = ".accordion-button"
+Q_TOGGLE = ".q-toggle"
+
+SECTION_FINANCIAL_KEYWORDS = ("финансов", "отчётност", "отчетност")
 
 # Form controls
 STATUS_TOGGLE_LABEL = "действующ"
@@ -47,7 +60,7 @@ FOUNDERS_LABEL = "Учредители"
 # Timeouts (seconds)
 WAIT_TIMEOUT = 25
 MODAL_WAIT = 3
-SIDEBAR_EXPAND_SLEEP = 0.5
+TREE_EXPAND_SLEEP = 0.35
 CHECKBOX_CLICK_SLEEP = 0.25
 
 MAX_CATEGORY_DEPTH = 3

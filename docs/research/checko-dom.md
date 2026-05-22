@@ -1,52 +1,45 @@
 # Checko.ru — DOM research
 
 **URL:** https://checko.ru/search/advanced  
-**UI stack:** Bootstrap `#select-accordion`, Quasar (`q-checkbox`, `q-toggle`, `q-field`)  
+**UI:** Quasar q-tree modals + sidebar `#select-accordion`  
 **Date:** 2026-05-22
 
-## Sidebar filters (`#select-accordion`)
+## Виды деятельности — модалка `#activity_tree_modal`
 
-| Section (header text) | Behaviour |
-|------------------------|-----------|
-| Виды деятельности | Accordion up to **3 levels**; leaf rows use `.q-checkbox` |
-| Регион | **2 levels**: federal district → subject (`77 Москва`, …) |
-| Финансовая отчётность | Toggle enables revenue inputs; **От** / **До** in rubles |
+1. Клик по readonly полю «Все виды деятельности» (`input.q-field__native`, value содержит «деятельност»).
+2. Модалка: `#activity_tree_modal` → `#vue_activity` → `.q-tree.activity-tree`.
+3. Раскрытие уровней: клик по `i.q-tree__arrow` (`arrow_forward_ios`) у `.q-tree__node--parent`.
+4. До **3 уровней** иерархии; `category_code` = путь (`F`, `F/41`, `F/41.20`).
+5. «Готово» закрывает модалку.
 
-Parser module: `parsers/checko_sidebar.py`  
-Selectors: `parsers/selectors/checko.py`
+Парсер: `parsers/checko_modals.py` → `scrape_activity_tree_modal()`.
 
-### Applying filters (task run)
+## Регионы — модалка `#region_tree_modal`
 
-1. Expand section by header keywords.
-2. For each selected OKVED path: expand parent nodes → click matching `.q-checkbox`.
-3. For each region: expand district → click subject checkbox.
-4. Status: global `q-toggle` «Только действующие».
-5. OKVED text filter: editable `input.q-field__native` (non-readonly).
-6. Revenue: open «Финансовая отчётность» → enable toggle → fill min/max inputs (`млн × 1_000_000` rubles).
-7. Click «Применить».
+1. Клик по полю «Все регионы».
+2. q-tree: федеральный округ (раскрыть стрелкой) → субъекты `77 Москва` с `.q-checkbox`.
+3. `region_code` = `77`, `region_name` = `Москва`, `district` = название округа.
 
-**Multi-region:** if one search cannot combine regions, parser runs per region and dedupes by company name.
+Парсер: `scrape_region_tree_modal()`, выбор при задаче: `select_regions()`.
 
-Legacy Bootstrap modals remain as **fallback** for cache refresh when sidebar scrape returns empty.
+## Задача (run_task)
 
-## Company card (`/company/...`)
+| Параметр | Действие |
+|----------|----------|
+| `category_paths` | Модалка видов деятельности → expand tree → клик `.q-checkbox` |
+| `regions` | Модалка регионов → expand округа → клик чекбокса субъекта |
+| Выручка | Sidebar «Финансовая отчётность» → toggle → От/До |
+| Статус | `q-toggle` «Только действующие» |
 
-| JSON field | DOM / logic |
-|------------|-------------|
-| `company_name` | `h1#cn` |
-| `category` | Section «Вид деятельности» — only lines matching `TaskParams.category_paths` |
-| `leaders` | Director block + «Учредители» — all FIO (regex) |
-| `phones` | `a[href^='tel:']` |
-| `okved` | First OKVED code in body text |
+## GUI
 
-Module: `parsers/checko_card.py`
+- `CategoryAccordion` — 3 уровня, мультивыбор чекбоксов.
+- `RegionAccordion` — округ → список субъектов с чекбоксами (раскройте секцию заголовком).
 
-## Cache (SQLite)
+## Карточка компании
 
-- `category_code`: hierarchical path (`F`, `F/41`, `F/41.20`)
-- `region_code` / `region_name`; optional `district` during scrape (stripped before save)
-
-## Risks
-
-- SPA may change accordion markup — prefer header text, not fixed indices.
-- CAPTCHA / rate limits — abort with user message.
+| Поле | DOM |
+|------|-----|
+| `company_name` | `#cn` |
+| `category` | «Вид деятельности», фильтр по выбранным путям |
+| `leaders` | Директор + «Учредители» |

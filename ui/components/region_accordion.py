@@ -16,9 +16,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.components.elided_item_delegate import ElidedItemDelegate
-
-
 class _DistrictSection(QFrame):
     changed = Signal()
     expand_requested = Signal(object)
@@ -46,8 +43,8 @@ class _DistrictSection(QFrame):
         self._list = QListWidget()
         self._list.setObjectName("StyledList")
         self._list.setSelectionMode(QListWidget.SelectionMode.NoSelection)
-        self._list.setItemDelegate(ElidedItemDelegate(self._list))
-        self._list.itemChanged.connect(lambda _: self.changed.emit())
+        self._list.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._list.itemChanged.connect(self._on_item_changed)
 
         for row in regions:
             name = row["region_name"]
@@ -62,6 +59,9 @@ class _DistrictSection(QFrame):
         self._list.setVisible(False)
         self._list.setMaximumHeight(200)
         root.addWidget(self._list)
+
+    def _on_item_changed(self, _item: QListWidgetItem) -> None:
+        self.changed.emit()
 
     def _on_header_clicked(self) -> None:
         will_open = not self._expanded

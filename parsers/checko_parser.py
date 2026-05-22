@@ -14,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.settings import SETTINGS
-from parsers import checko_card, checko_sidebar
+from parsers import checko_card, checko_modals, checko_sidebar
 from parsers.base_parser import BaseParser
 from parsers.company_text import REVENUE_RUBLES_PER_MLN, extract_okved
 from parsers.models import CompanyRecord, TaskParams
@@ -53,10 +53,10 @@ class CheckoParser(BaseParser):
         try:
             self._emit(progress, 5, "Открытие checko.ru…")
             self._open_page(driver)
-            self._emit(progress, 15, "Загрузка видов деятельности…")
-            categories = checko_sidebar.scrape_categories_from_sidebar(driver)
-            self._emit(progress, 50, "Загрузка регионов…")
-            regions = checko_sidebar.scrape_regions_from_sidebar(driver)
+            self._emit(progress, 15, "Открытие видов деятельности (q-tree)…")
+            categories = checko_modals.scrape_activity_tree_modal(driver)
+            self._emit(progress, 50, "Загрузка регионов (q-tree)…")
+            regions = checko_modals.scrape_region_tree_modal(driver)
             if not categories:
                 categories = self._scrape_activity_modal_fallback(driver)
             if not regions:
@@ -278,9 +278,9 @@ class CheckoParser(BaseParser):
 
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
         if params.category_paths:
-            checko_sidebar.select_category_paths(driver, params.category_paths)
+            checko_modals.select_category_paths(driver, params.category_paths)
         if params.regions:
-            checko_sidebar.select_regions(driver, params.regions)
+            checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)
         self._fill_okved_filter(driver, params.okved_filter)
         checko_sidebar.set_financial_revenue(
