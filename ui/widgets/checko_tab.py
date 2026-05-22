@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSpinBox,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -74,7 +73,6 @@ class CheckoTab(QWidget):
         self.limit_spin.setRange(1, 10_000)
         self.limit_spin.setValue(int(SETTINGS.get("DEFAULT_LIMIT", 50)))
 
-        root = QVBoxLayout(self)
         build_site_filter_layout(
             self,
             category_accordion=self.category_accordion,
