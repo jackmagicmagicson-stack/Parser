@@ -14,7 +14,9 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.settings import SETTINGS
-from parsers import checko_card, checko_modals
+from parsers import checko_card, checko_modals, checko_sidebar
+from parsers.category_merge import merge_category_rows
+from parsers.checko_modals import _is_shallow_activity_cache
 from parsers.base_parser import BaseParser
 from parsers.company_text import REVENUE_RUBLES_PER_MLN
 from parsers.models import CompanyRecord, TaskParams
@@ -53,18 +55,27 @@ class CheckoParser(BaseParser):
         try:
             self._emit(progress, 5, "Открытие checko.ru…")
             self._open_page(driver)
-            self._emit(progress, 15, "Открытие видов деятельности (q-tree)…")
-            categories = checko_modals.scrape_activity_tree_modal(driver)
-            self._emit(progress, 50, "Загрузка регионов (q-tree)…")
-            regions = checko_modals.scrape_region_tree_modal(driver)
+            checko_modals.wait_for_page_ready(driver)
+
+            self._emit(progress, 15, "Виды деятельности (модалка)…")
+            categories = checko_modals.scrape_activity_tree_modal(
+                driver, progress=lambda p, m: self._emit(progress, p, m)
+            )
+
             if not categories:
                 categories = self._scrape_activity_modal_fallback(driver)
+
+            self._emit(progress, 50, "Загрузка регионов (q-tree)…")
+            regions = checko_modals.scrape_region_tree_modal(driver)
             if not regions:
                 regions = self._scrape_regions_modal_fallback(driver)
+
+            deep = sum(1 for r in categories if "/" in r.get("category_code", ""))
             self._emit(
                 progress,
                 100,
-                f"Готово: {len(categories)} категорий, {len(regions)} регионов",
+                f"Готово: {len(categories)} видов деятельности ({deep} вложенных), "
+                f"{len(regions)} регионов",
             )
             return categories, regions
         finally:
@@ -278,9 +289,16 @@ class CheckoParser(BaseParser):
             text,
         )
 
+    @staticmethod
+    def _sidebar_available(driver: WebDriver) -> bool:
+        return bool(driver.find_elements(By.CSS_SELECTOR, sel.SELECT_ACCORDION))
+
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
         if params.activity_paths:
-            checko_modals.select_category_paths(driver, params.activity_paths)
+            if self._sidebar_available(driver):
+                checko_sidebar.select_category_paths(driver, params.activity_paths)
+            else:
+                checko_modals.select_category_paths(driver, params.activity_paths)
         if params.regions:
             checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)

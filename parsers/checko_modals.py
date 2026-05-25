@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
@@ -12,6 +13,7 @@ from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from parsers.category_merge import merge_category_rows
 from parsers.category_paths import build_child_path
 from parsers.selectors import checko as sel
 
@@ -229,22 +231,50 @@ def _is_shallow_activity_cache(rows: list[dict]) -> bool:
     return all("/" not in r.get("category_code", "") for r in rows)
 
 
-def _expand_activity_tree_full(driver: WebDriver, tree: WebElement) -> None:
-    """Expand q-tree: global passes + each top-level section (lazy children)."""
-    for rounds in (20, 16, 12, 8):
-        driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, rounds)
-        _sleep(0.35)
+def _refind_activity_tree(driver: WebDriver, tree: WebElement | None) -> WebElement | None:
+    found = _find_tree(driver, sel.ACTIVITY_TREE)
+    return found or tree
 
-    root_count = driver.execute_script(
-        "return arguments[0].querySelectorAll(':scope > .q-tree__node').length;",
-        tree,
+
+def _scroll_activity_modal(driver: WebDriver) -> None:
+    driver.execute_script(
+        """
+        const modal = document.querySelector('.modal.show .modal-body');
+        if (!modal) return;
+        modal.scrollTop = modal.scrollHeight;
+        """
     )
-    root_count = int(root_count or 0)
-    for idx in range(root_count):
-        driver.execute_script(_JS_CLICK_ROOT_CHILD_ARROWS, tree, idx)
-        _sleep(0.25)
-        driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 10)
-        _sleep(0.3)
+
+
+def _expand_collapsed_parents(
+    driver: WebDriver,
+    tree: WebElement,
+    *,
+    max_clicks: int = 30,
+) -> int:
+    """Expand collapsed q-tree parents (capped — full tree can have 1000+ nodes)."""
+    clicks = 0
+    parents = tree.find_elements(By.CSS_SELECTOR, sel.Q_TREE_NODE_PARENT)
+    for node in parents:
+        if clicks >= max_clicks:
+            break
+        try:
+            if node.get_attribute("aria-expanded") == "true":
+                continue
+            for css in (sel.Q_TREE_ARROW, sel.Q_TREE_HEADER):
+                targets = node.find_elements(By.CSS_SELECTOR, css)
+                if targets:
+                    driver.execute_script(
+                        "arguments[0].scrollIntoView({block:'nearest'});"
+                        "arguments[0].click();",
+                        targets[0],
+                    )
+                    clicks += 1
+                    _sleep(0.2)
+                    break
+        except Exception:
+            continue
+    return clicks
 
 
 def _collect_activity_rows(driver: WebDriver, tree: WebElement) -> list[dict]:
@@ -260,8 +290,101 @@ def _collect_activity_rows(driver: WebDriver, tree: WebElement) -> list[dict]:
     return sorted(collected.values(), key=lambda r: r["category_code"])
 
 
-def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
+def _set_modal_search(driver: WebDriver, element: WebElement, text: str) -> None:
+    driver.execute_script(
+        """
+        const el = arguments[0];
+        const v = arguments[1];
+        el.focus();
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        """,
+        element,
+        text,
+    )
+
+
+def _scrape_activity_via_search(driver: WebDriver, tree: WebElement) -> list[dict]:
+    """Use modal quick-search to load filtered branches (41 → 41.20, …)."""
+    inputs = driver.find_elements(By.CSS_SELECTOR, sel.MODAL_SEARCH_INPUT)
+    if not inputs:
+        logger.warning("Activity modal search input not found")
+        return []
+
+    collected: dict[str, dict] = {}
+    search = inputs[0]
+    # Latin section letters + 2-digit OKVED classes (01–99)
+    queries: list[str] = [chr(c) for c in range(ord("A"), ord("U") + 1)]
+    queries += [f"{i:02}" for i in range(1, 100)]
+
+    for q in queries:
+        try:
+            _set_modal_search(driver, search, q)
+            _sleep(0.45)
+            tree = _refind_activity_tree(driver, tree) or tree
+            for row in _collect_activity_rows(driver, tree):
+                collected[row["category_code"]] = row
+        except Exception as exc:
+            logger.debug("Activity search %r failed: %s", q, exc)
+
+    try:
+        _set_modal_search(driver, search, "")
+        _sleep(0.15)
+    except Exception:
+        pass
+
+    logger.info("Activity search scrape: %d nodes", len(collected))
+    return sorted(collected.values(), key=lambda r: r["category_code"])
+
+
+def _scrape_activity_tree_progressive(driver: WebDriver, tree: WebElement) -> list[dict]:
+    """Expand q-tree layer by layer; merge snapshots (handles lazy DOM)."""
+    collected: dict[str, dict] = {}
+
+    def absorb() -> int:
+        nonlocal tree
+        tree = _refind_activity_tree(driver, tree) or tree
+        before = len(collected)
+        for row in _collect_activity_rows(driver, tree):
+            collected[row["category_code"]] = row
+        return len(collected) - before
+
+    absorb()
+    idle_rounds = 0
+    max_rounds = 6
+
+    for round_no in range(max_rounds):
+        tree = _refind_activity_tree(driver, tree) or tree
+        _scroll_activity_modal(driver)
+        clicks = _expand_collapsed_parents(driver, tree)
+        _sleep(0.25)
+        gained = absorb()
+
+        if gained == 0 and clicks == 0:
+            idle_rounds += 1
+            if idle_rounds >= 4:
+                break
+        else:
+            idle_rounds = 0
+
+        if round_no % 5 == 4:
+            logger.debug("Activity expand round %d: total=%d", round_no + 1, len(collected))
+
+    return sorted(collected.values(), key=lambda r: r["category_code"])
+
+
+def scrape_activity_tree_modal(
+    driver: WebDriver,
+    progress: Callable[[int, str], None] | None = None,
+) -> list[dict]:
     """Open #activity_tree_modal, expand q-tree, return 3-level paths (F/F/41/F/41.20)."""
+
+    def _emit(pct: int, msg: str) -> None:
+        if progress:
+            progress(pct, msg)
+
+    _emit(18, "Открытие видов деятельности…")
     open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
     tree = _find_tree(driver, sel.ACTIVITY_TREE)
     if tree is None:
@@ -269,18 +392,20 @@ def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
         close_filter_modal(driver)
         return []
 
-    _expand_activity_tree_full(driver, tree)
-    rows = _collect_activity_rows(driver, tree)
-
+    _emit(30, "Сбор дерева…")
+    initial = _collect_activity_rows(driver, tree)
+    _emit(50, "Поиск по кодам (01–99, A–U)…")
+    via_search = _scrape_activity_via_search(driver, tree)
+    rows = merge_category_rows(initial, via_search)
     if _is_shallow_activity_cache(rows):
-        logger.info("Shallow activity cache (%d); re-expanding per section…", len(rows))
-        _expand_activity_tree_full(driver, tree)
-        rows = _collect_activity_rows(driver, tree)
+        _emit(60, "Дораскрытие дерева…")
+        _scrape_activity_tree_progressive(driver, tree)
+        rows = merge_category_rows(rows, _collect_activity_rows(driver, tree))
 
     close_filter_modal(driver)
-    deep = sum(1 for r in rows if r["category_code"].count("/") >= 2)
+    deep = sum(1 for r in rows if "/" in r.get("category_code", ""))
     logger.info(
-        "Activity tree modal: %d nodes (%d with depth >= 3)",
+        "Activity tree modal: %d nodes (%d nested)",
         len(rows),
         deep,
     )

@@ -40,7 +40,10 @@ ACCORDION_ITEM = "#select-accordion .accordion-item, main .accordion-item"
 ACCORDION_BUTTON = ".accordion-button"
 Q_TOGGLE = ".q-toggle"
 
+SECTION_ACTIVITY_KEYWORDS = ("вид", "деятельност", "оквэд")
+SECTION_REGION_KEYWORDS = ("регион",)
 SECTION_FINANCIAL_KEYWORDS = ("финансов", "отчётност", "отчетност", "выручк")
+SIDEBAR_EXPAND_SLEEP = 0.5
 
 # Form controls
 STATUS_TOGGLE_LABEL = "действующ"
