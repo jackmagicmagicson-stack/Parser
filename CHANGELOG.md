@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Запуск на macOS: скрипты `scripts/setup.sh` и `scripts/run.sh` (нет `python`/`pip` в PATH по умолчанию).
+
 ### Added
 
 - Greenfield Checko-only desktop app: PySide6 GUI, Selenium parser, SQLite cache.

@@ -10,12 +10,36 @@ Desktop application for collecting company data from [checko.ru](https://checko.
 
 ## Quick start
 
+На macOS часто **нет** команд `python` и `pip` — используйте `python3` / виртуальное окружение.
+
+**macOS / Linux (рекомендуется):**
+
+```bash
+cd /path/to/Parser
+chmod +x scripts/setup.sh scripts/run.sh
+./scripts/setup.sh
+./scripts/run.sh
+```
+
+**Вручную:**
+
 ```bash
 cd /path/to/Parser
 python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp settings.json.example settings.json   # optional
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp settings.json.example settings.json
+python main.py
+```
+
+**Windows (PowerShell):**
+
+```powershell
+cd C:\path\to\Parser
+py -3 -m venv .venv
+.\.venv\Scripts\activate
+python -m pip install -r requirements.txt
+copy settings.json.example settings.json
 python main.py
 ```
 
@@ -36,12 +60,12 @@ python main.py
 
 - Project scaffold
 - Configuration via `settings.json` (see `settings.json.example`)
-- WebDriver smoke test: `python -m parsers.webdriver_factory`
+- WebDriver smoke test: `.venv/bin/python -m parsers.webdriver_factory` (после `setup.sh`)
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
 ## Project layout
