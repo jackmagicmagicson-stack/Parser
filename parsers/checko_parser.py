@@ -66,7 +66,9 @@ class CheckoParser(BaseParser):
                 categories = self._scrape_activity_modal_fallback(driver)
 
             self._emit(progress, 50, "Загрузка регионов (q-tree)…")
-            regions = checko_modals.scrape_region_tree_modal(driver)
+            regions = checko_modals.scrape_region_tree_modal(
+                driver, progress=lambda p, m: self._emit(progress, p, m)
+            )
             if not regions:
                 regions = self._scrape_regions_modal_fallback(driver)
 

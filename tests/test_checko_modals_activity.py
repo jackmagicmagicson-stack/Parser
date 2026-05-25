@@ -69,6 +69,25 @@ class TestCheckoModalsActivity(unittest.TestCase):
         hint = checko_modals._district_search_hint("Южный федеральный округ")
         self.assertEqual(hint, "южный")
 
+    def test_region_storage_code(self) -> None:
+        self.assertEqual(
+            checko_modals._region_storage_code("77", "Москва"),
+            "77",
+        )
+        self.assertEqual(
+            checko_modals._region_storage_code("", "Волгоградская область"),
+            "Волгоградская область",
+        )
+
+    def test_parse_region_scrape_rows(self) -> None:
+        raw = [
+            {"code": "77", "name": "Москва", "district": "Центральный федеральный округ"},
+            {"code": "", "name": "Донецкая Народная Республика", "district": "Южный"},
+        ]
+        rows = checko_modals._parse_region_scrape_rows(raw)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1]["region_code"], "Донецкая Народная Республика")
+
     def test_region_match_with_spec(self) -> None:
         spec = {
             "region_code": "34",

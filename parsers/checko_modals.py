@@ -255,6 +255,74 @@ for (const dNode of districts) {
 return { ok: false };
 """
 
+_JS_COLLECT_LOCATION_BY_DISTRICTS = """
+const root = arguments[0];
+const out = [];
+
+function nodeLabel(node) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header) return '';
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    return (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+}
+
+function expandNode(node) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header || header.getAttribute('aria-expanded') === 'true') return;
+    const arrow = header.querySelector('.q-tree__arrow');
+    (arrow || header).scrollIntoView({ block: 'nearest' });
+    (arrow || header).click();
+}
+
+const roots = root.querySelectorAll(':scope > .q-tree__node');
+for (const dNode of roots) {
+    const dLabel = nodeLabel(dNode);
+    if (!dLabel) continue;
+    expandNode(dNode);
+    const wrap = dNode.querySelector(
+        ':scope > .q-tree__node-collapsible > .q-tree__children, :scope > .q-tree__children'
+    );
+    if (!wrap) continue;
+    for (const child of wrap.querySelectorAll(':scope > .q-tree__node')) {
+        const cLabel = nodeLabel(child);
+        if (!cLabel) continue;
+        const m = cLabel.match(/^(\\d{2})\\s+(.+)$/);
+        if (m) {
+            out.push({ code: m[1], name: m[2].trim(), district: dLabel });
+        } else {
+            out.push({ code: '', name: cLabel, district: dLabel });
+        }
+    }
+}
+return out;
+"""
+
+_JS_COLLECT_DISTRICT_CHILDREN = """
+const node = arguments[0];
+const district = arguments[1];
+const out = [];
+function nodeLabel(n) {
+    const header = n.querySelector(':scope > .q-tree__node-header');
+    if (!header) return '';
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    return (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+}
+const wrap = node.querySelector(
+    ':scope > .q-tree__node-collapsible > .q-tree__children, :scope > .q-tree__children'
+);
+if (!wrap) return out;
+wrap.querySelectorAll(':scope > .q-tree__node').forEach(child => {
+    const cLabel = nodeLabel(child);
+    if (!cLabel) return;
+    const m = cLabel.match(/^(\\d{2})\\s+(.+)$/);
+    if (m) out.push({ code: m[1], name: m[2].trim(), district });
+    else out.push({ code: '', name: cLabel, district });
+});
+return out;
+"""
+
 _JS_FILL_REVENUE_RANGE = """
 const root = arguments[0];
 const minVal = arguments[1];
@@ -535,6 +603,38 @@ class _ActivityDfsState:
 
 def _activity_path_from_label(parent_path: str, label: str) -> str | None:
     return build_child_path(parent_path, label)
+
+
+def _region_storage_code(code: str, name: str) -> str:
+    """Stable region_code for SQLite (NN or full name when code absent on site)."""
+    code = code.strip()
+    name = name.strip()
+    if code and code.isdigit() and len(code) == 2:
+        return code
+    if code:
+        return code
+    return name
+
+
+def _parse_region_scrape_rows(raw: list[dict]) -> list[dict]:
+    regions: list[dict] = []
+    seen: set[str] = set()
+    for item in raw:
+        name = str(item.get("name", "")).strip()
+        if not name:
+            continue
+        code = _region_storage_code(str(item.get("code", "")).strip(), name)
+        if code in seen:
+            continue
+        seen.add(code)
+        regions.append(
+            {
+                "region_code": code,
+                "region_name": name,
+                "district": str(item.get("district", "")).strip(),
+            }
+        )
+    return regions
 
 
 def _district_search_hint(district: str) -> str:
@@ -895,8 +995,13 @@ def scrape_activity_tree_modal(
     return rows
 
 
-def scrape_region_tree_modal(driver: WebDriver) -> list[dict]:
-    """Open region modal, expand districts, collect subjects (checkbox rows)."""
+def scrape_region_tree_modal(
+    driver: WebDriver,
+    progress: Callable[[int, str], None] | None = None,
+) -> list[dict]:
+    """Open #location_tree_modal, expand each root node (ФО), collect all subjects."""
+    if progress:
+        progress(52, "Открытие регионов…")
     open_filter_modal(driver, sel.REGION_INPUT_VALUE)
     tree = _find_tree(driver, sel.REGION_TREE)
     if tree is None:
@@ -904,28 +1009,51 @@ def scrape_region_tree_modal(driver: WebDriver) -> list[dict]:
         close_filter_modal(driver)
         return regions
 
-    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 4)
-    _sleep(0.5)
+    root_count = int(driver.execute_script(_JS_ROOT_CHILD_COUNT, tree) or 0)
+    collected: dict[str, dict] = {}
 
-    raw = driver.execute_script(_JS_COLLECT_REGIONS, tree) or []
-    regions: list[dict] = []
-    seen: set[str] = set()
-    for item in raw:
-        code = str(item.get("code", "")).strip()
-        if not code or code in seen:
+    for idx in range(root_count):
+        if progress:
+            pct = 55 + int(40 * idx / max(root_count, 1))
+            progress(pct, f"Регионы: округ {idx + 1}/{root_count}…")
+        tree = _find_tree(driver, sel.REGION_TREE) or tree
+        district_node = _get_activity_node(driver, tree, [idx])
+        if district_node is None:
             continue
-        seen.add(code)
-        regions.append(
-            {
-                "region_code": code,
-                "region_name": item.get("name", code),
-                "district": item.get("district") or "",
-            }
+        if _expand_activity_node(driver, district_node):
+            _wait_for_children(driver, district_node)
+        tree = _find_tree(driver, sel.REGION_TREE) or tree
+        district_node = _get_activity_node(driver, tree, [idx])
+        if district_node is None:
+            continue
+        meta = _node_meta(driver, district_node) or {}
+        district_label = str(meta.get("label", "")).strip()
+        raw = (
+            driver.execute_script(
+                _JS_COLLECT_DISTRICT_CHILDREN, district_node, district_label
+            )
+            or []
         )
+        for row in _parse_region_scrape_rows(raw):
+            collected[row["region_code"]] = row
+
+    if len(collected) < 20:
+        driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 8)
+        _sleep(0.6)
+        tree = _find_tree(driver, sel.REGION_TREE) or tree
+        for row in _parse_region_scrape_rows(
+            driver.execute_script(_JS_COLLECT_LOCATION_BY_DISTRICTS, tree) or []
+        ):
+            collected[row["region_code"]] = row
+        if len(collected) < 20:
+            for row in _parse_region_scrape_rows(
+                driver.execute_script(_JS_COLLECT_REGIONS, tree) or []
+            ):
+                collected[row["region_code"]] = row
 
     close_filter_modal(driver)
-    regions.sort(key=lambda r: r["region_name"])
-    logger.info("Region tree modal: %d regions", len(regions))
+    regions = sorted(collected.values(), key=lambda r: r["region_name"])
+    logger.info("Location tree modal: %d regions", len(regions))
     return regions
 
 
