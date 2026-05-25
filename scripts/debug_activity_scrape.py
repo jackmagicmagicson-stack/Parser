@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Debug activity scrape counts. .venv/bin/python scripts/debug_activity_scrape.py"""
+"""Quick activity scrape test (search-only, ~45s). .venv/bin/python scripts/debug_activity_scrape.py"""
 from __future__ import annotations
 
 import sys
@@ -21,10 +21,8 @@ def main() -> int:
         checko_modals.wait_for_page_ready(driver)
         rows = scrape_activity_tree_modal(driver)
         deep = sum(1 for r in rows if "/" in r.get("category_code", ""))
-        leaf = sum(1 for r in rows if "." in r.get("category_code", "").split("/")[-1])
-        print(f"total={len(rows)} nested={deep} okved_leaves={leaf} shallow={_is_shallow_activity_cache(rows)}")
-        samples = [r["category_code"] for r in rows if "/" in r["category_code"]][:12]
-        print("samples:", samples)
+        print(f"total={len(rows)} nested={deep} shallow={_is_shallow_activity_cache(rows)}")
+        print("samples:", [r["category_code"] for r in rows if "/" in r["category_code"]][:15])
     finally:
         driver.quit()
     return 0
