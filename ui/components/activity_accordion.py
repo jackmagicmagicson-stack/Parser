@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 
 from PySide6.QtCore import Qt, Signal
@@ -17,6 +18,33 @@ from PySide6.QtWidgets import (
 )
 
 from ui.components.elided_item_delegate import ElidedItemDelegate
+
+_OKVED_LEAF = re.compile(r"^\d{2}\.\d")
+
+
+def _activity_path_level(code: str) -> int:
+    """1 = section (F), 2 = group (F/41), 3 = leaf (F/41.20)."""
+    parts = code.split("/")
+    if len(parts) <= 1:
+        return 1
+    tail = parts[-1]
+    if _OKVED_LEAF.match(tail) or len(parts) >= 3:
+        return 3
+    return 2
+
+
+def _activity_subgroup_key(code: str, top: str) -> str:
+    """Parent path for level-3 OKVED leaves (F/41.20 → F/41)."""
+    parts = code.split("/")
+    if len(parts) < 2:
+        return top
+    head, tail = parts[0], parts[1]
+    if _OKVED_LEAF.match(tail):
+        class_code = tail.split(".", 1)[0]
+        return f"{head}/{class_code}"
+    if len(parts) >= 3:
+        return "/".join(parts[:2])
+    return code
 
 
 class _CheckList(QListWidget):
@@ -132,6 +160,7 @@ class _TopSection(QFrame):
         title: str,
         subgroups: dict[str, list[dict]],
         direct_leaves: list[dict],
+        path_names: dict[str, str] | None = None,
         *,
         parent: QWidget | None = None,
     ) -> None:
@@ -162,9 +191,12 @@ class _TopSection(QFrame):
         body_layout.setSpacing(4)
 
         self._subs: list[_SubSection] = []
+        names = path_names or {}
         for sub_key in sorted(subgroups.keys()):
-            sub_rows = subgroups[sub_key]
-            sub_title = sub_rows[0]["category_name"] if sub_rows else sub_key
+            sub_rows = sorted(subgroups[sub_key], key=lambda r: r["category_code"])
+            sub_title = names.get(sub_key) or (
+                sub_rows[0]["category_name"] if sub_rows else sub_key
+            )
             sub = _SubSection(sub_title, sub_rows, parent=self._body)
             sub.changed.connect(self.changed.emit)
             self._subs.append(sub)
@@ -300,6 +332,7 @@ class ActivityAccordion(QWidget):
 
             subgroups: dict[str, list[dict]] = defaultdict(list)
             direct_leaves: list[dict] = []
+            codes_in_group = {r["category_code"] for r in group_rows}
 
             has_deeper = any(
                 r["category_code"] != top and r["category_code"].startswith(f"{top}/")
@@ -311,12 +344,20 @@ class ActivityAccordion(QWidget):
                     if not has_deeper:
                         direct_leaves.append(row)
                     continue
-                parts = code.split("/")
-                if len(parts) == 2:
-                    direct_leaves.append(row)
-                elif len(parts) >= 3:
-                    sub_key = "/".join(parts[:2])
+                level = _activity_path_level(code)
+                if level >= 3:
+                    sub_key = _activity_subgroup_key(code, top)
                     subgroups[sub_key].append(row)
+                elif level == 2:
+                    if any(
+                        other != code
+                        and other.startswith(f"{code}/")
+                        and _activity_path_level(other) >= 3
+                        for other in codes_in_group
+                    ):
+                        subgroups[code]
+                    else:
+                        direct_leaves.append(row)
                 else:
                     direct_leaves.append(row)
 
@@ -325,6 +366,7 @@ class ActivityAccordion(QWidget):
                 title,
                 dict(subgroups),
                 direct_leaves,
+                path_names=by_path,
                 parent=self._body,
             )
             section.changed.connect(self.selection_changed.emit)

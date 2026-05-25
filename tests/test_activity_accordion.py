@@ -34,6 +34,31 @@ class TestActivityAccordion(unittest.TestCase):
         item.setCheckState(Qt.CheckState.Checked)
         self.assertEqual(acc.collect_checked_paths(), ["F"])
 
+    def test_three_level_hierarchy(self) -> None:
+        acc = ActivityAccordion()
+        acc.load_categories(
+            [
+                {"category_code": "F", "category_name": "F Строительство"},
+                {"category_code": "F/41", "category_name": "41 Работы строительные"},
+                {
+                    "category_code": "F/41.20",
+                    "category_name": "41.20 Строительство жилых зданий",
+                },
+                {
+                    "category_code": "F/41.21",
+                    "category_name": "41.21 Строительство нежилых зданий",
+                },
+            ]
+        )
+        section = acc._sections[0]
+        section.set_expanded(True)
+        self.assertEqual(len(section._subs), 1)
+        sub = section._subs[0]
+        sub.set_expanded(True)
+        self.assertEqual(sub._list.count(), 2)
+        sub._list.item(0).setCheckState(Qt.CheckState.Checked)
+        self.assertEqual(acc.collect_checked_paths(), ["F/41.20"])
+
 
 if __name__ == "__main__":
     unittest.main()

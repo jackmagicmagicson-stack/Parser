@@ -9,7 +9,8 @@
 1. Клик по readonly полю «Все виды деятельности» (`input.q-field__native`, value содержит «деятельност»).
 2. Модалка: `#activity_tree_modal` → `#vue_activity` → `.q-tree.activity-tree`.
 3. Раскрытие уровней: клик по `i.q-tree__arrow` (`arrow_forward_ios`) у `.q-tree__node--parent`.
-4. До **3 уровней** иерархии; `category_code` = путь (`F`, `F/41`, `F/41.20`).
+4. До **3 уровней** иерархии; `category_code` = путь (`F`, `F/41`, `F/41.20` — третий уровень с точкой в коде, один слэш).
+5. Парсер раскрывает все секции q-tree (глобально + по каждой букве A–Z), затем собирает узлы в SQLite.
 5. «Готово» закрывает модалку.
 
 Парсер: `parsers/checko_modals.py` → `scrape_activity_tree_modal()`.

@@ -20,20 +20,33 @@ logger = logging.getLogger(__name__)
 _JS_EXPAND_ALL_ARROWS = """
 const root = arguments[0];
 const maxRounds = arguments[1];
+let totalClicks = 0;
 for (let r = 0; r < maxRounds; r++) {
     let clicked = false;
-    root.querySelectorAll('.q-tree__node--parent').forEach(node => {
-        const children = node.querySelector(':scope > .q-tree__node-collapsible .q-tree__children');
-        const visible = children && children.offsetParent !== null
-            && children.querySelectorAll(':scope > .q-tree__node').length > 0;
-        if (!visible) {
+    const parents = root.querySelectorAll('.q-tree__node--parent');
+    parents.forEach(node => {
+        const childrenWrap = node.querySelector(
+            ':scope > .q-tree__children, :scope > .q-tree__node-collapsible .q-tree__children'
+        );
+        const childCount = childrenWrap
+            ? childrenWrap.querySelectorAll(':scope > .q-tree__node').length
+            : 0;
+        const expanded = node.getAttribute('aria-expanded') === 'true';
+        if (!expanded || childCount === 0) {
             const arrow = node.querySelector(':scope > .q-tree__node-header .q-tree__arrow');
-            if (arrow) { arrow.click(); clicked = true; }
+            const header = node.querySelector(':scope > .q-tree__node-header');
+            const target = arrow || header;
+            if (target) {
+                target.scrollIntoView({ block: 'nearest' });
+                target.click();
+                clicked = true;
+                totalClicks++;
+            }
         }
     });
     if (!clicked) break;
 }
-return true;
+return totalClicks;
 """
 
 _JS_COLLECT_TREE = """
@@ -49,28 +62,67 @@ function nodeLabel(node) {
     return (clone.innerText || '').trim().replace(/\\s+/g, ' ');
 }
 
-function walk(node, parentPath, depth) {
-    if (depth > maxDepth) return;
-    const label = nodeLabel(node);
-    if (!label) return;
-    let path = parentPath;
-    const top = /^([A-ZА-Я])\\s+(.+)$/u.exec(label);
-    const code = /\\b(\\d{2}(?:\\.\\d{1,2}){0,2})\\b/.exec(label);
-    if (!parentPath && top) path = top[1];
-    else if (parentPath && code) path = parentPath + '/' + code[1];
-    else if (parentPath) path = parentPath + '/' + label.slice(0, 40);
-    else if (code) path = code[1];
-    else return;
-
-    out.push({ path, label, depth });
-
-    const wrap = node.querySelector(':scope > .q-tree__node-collapsible .q-tree__children');
-    if (!wrap) return;
-    wrap.querySelectorAll(':scope > .q-tree__node').forEach(child => walk(child, path, depth + 1));
+function pathFromLabels(labels) {
+    let path = '';
+    for (const label of labels) {
+        const top = /^([A-ZА-Я])\\s+(.+)$/u.exec(label);
+        const code = /\\b(\\d{2}(?:\\.\\d{1,2}){0,2})\\b/.exec(label);
+        if (!path && top) path = top[1];
+        else if (path && code) path = path + '/' + code[1];
+        else if (path) path = path + '/' + label.slice(0, 40);
+        else if (code) path = code[1];
+    }
+    return path;
 }
 
-root.querySelectorAll(':scope > .q-tree__node').forEach(n => walk(n, '', 1));
+function ancestorChain(node) {
+    const chain = [];
+    let cur = node;
+    while (cur && cur !== root) {
+        if (cur.classList && cur.classList.contains('q-tree__node')) {
+            chain.unshift(cur);
+        }
+        let parent = cur.parentElement;
+        let found = null;
+        while (parent && parent !== root) {
+            if (parent.classList && parent.classList.contains('q-tree__node')) {
+                found = parent;
+                break;
+            }
+            parent = parent.parentElement;
+        }
+        if (!found) break;
+        cur = found;
+    }
+    return chain;
+}
+
+root.querySelectorAll('.q-tree__node').forEach(node => {
+    const chain = ancestorChain(node);
+    const depth = chain.length;
+    if (depth < 1 || depth > maxDepth) return;
+    const labels = chain.map(nodeLabel).filter(Boolean);
+    if (!labels.length) return;
+    const path = pathFromLabels(labels);
+    if (!path) return;
+    out.push({ path, label: labels[labels.length - 1], depth });
+});
 return out;
+"""
+
+_JS_CLICK_ROOT_CHILD_ARROWS = """
+const root = arguments[0];
+const index = arguments[1];
+const roots = Array.from(root.querySelectorAll(':scope > .q-tree__node'));
+const node = roots[index];
+if (!node) return false;
+const arrow = node.querySelector(':scope > .q-tree__node-header .q-tree__arrow');
+const header = node.querySelector(':scope > .q-tree__node-header');
+const target = arrow || header;
+if (!target) return false;
+target.scrollIntoView({ block: 'nearest' });
+target.click();
+return true;
 """
 
 _JS_COLLECT_REGIONS = """
@@ -170,19 +222,32 @@ def _find_tree(driver: WebDriver, selectors: str) -> WebElement | None:
     return None
 
 
-def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
-    """Open #activity_tree_modal, expand q-tree arrows, return hierarchical paths."""
-    open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
-    tree = _find_tree(driver, sel.ACTIVITY_TREE)
-    if tree is None:
-        logger.warning("Activity tree not found")
-        close_filter_modal(driver)
-        return []
+def _is_shallow_activity_cache(rows: list[dict]) -> bool:
+    """True when only top-level letter codes were collected (no F/41/41.20)."""
+    if not rows:
+        return True
+    return all("/" not in r.get("category_code", "") for r in rows)
 
-    for rounds in (16, 12, 8):
+
+def _expand_activity_tree_full(driver: WebDriver, tree: WebElement) -> None:
+    """Expand q-tree: global passes + each top-level section (lazy children)."""
+    for rounds in (20, 16, 12, 8):
         driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, rounds)
-        _sleep(0.4)
+        _sleep(0.35)
 
+    root_count = driver.execute_script(
+        "return arguments[0].querySelectorAll(':scope > .q-tree__node').length;",
+        tree,
+    )
+    root_count = int(root_count or 0)
+    for idx in range(root_count):
+        driver.execute_script(_JS_CLICK_ROOT_CHILD_ARROWS, tree, idx)
+        _sleep(0.25)
+        driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 10)
+        _sleep(0.3)
+
+
+def _collect_activity_rows(driver: WebDriver, tree: WebElement) -> list[dict]:
     raw = driver.execute_script(_JS_COLLECT_TREE, tree, sel.MAX_CATEGORY_DEPTH) or []
     collected: dict[str, dict] = {}
     for item in raw:
@@ -192,10 +257,33 @@ def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
             continue
         if path not in collected:
             collected[path] = {"category_code": path, "category_name": label}
+    return sorted(collected.values(), key=lambda r: r["category_code"])
+
+
+def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
+    """Open #activity_tree_modal, expand q-tree, return 3-level paths (F/F/41/F/41.20)."""
+    open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
+    tree = _find_tree(driver, sel.ACTIVITY_TREE)
+    if tree is None:
+        logger.warning("Activity tree not found")
+        close_filter_modal(driver)
+        return []
+
+    _expand_activity_tree_full(driver, tree)
+    rows = _collect_activity_rows(driver, tree)
+
+    if _is_shallow_activity_cache(rows):
+        logger.info("Shallow activity cache (%d); re-expanding per section…", len(rows))
+        _expand_activity_tree_full(driver, tree)
+        rows = _collect_activity_rows(driver, tree)
 
     close_filter_modal(driver)
-    rows = sorted(collected.values(), key=lambda r: r["category_code"])
-    logger.info("Activity tree modal: %d categories", len(rows))
+    deep = sum(1 for r in rows if r["category_code"].count("/") >= 2)
+    logger.info(
+        "Activity tree modal: %d nodes (%d with depth >= 3)",
+        len(rows),
+        deep,
+    )
     return rows
 
 
