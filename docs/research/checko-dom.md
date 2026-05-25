@@ -32,7 +32,7 @@
 |----------|----------|
 | `activity_paths` | Модалка **«Вид деятельности»** → DFS expand предков → `.q-checkbox` на узле |
 | `regions` | `#location_tree_modal` → округ → чекбокс субъекта |
-| Выручка | `#flush-collapse-5` → `div.mb-2` `q-toggle` → `div.mb-4` два input (От, До в **млн**) |
+| Выручка | `#flush-collapse-5` → toggle → От/До в `div.mb-4` (**рубли**: млн из GUI × 10⁶) |
 | Применить | `#lsc #vue button.q-btn` «Применить» |
 | Статус | `q-toggle` «Только действующие» |
 

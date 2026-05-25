@@ -88,6 +88,21 @@ class TestCheckoModalsActivity(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["region_code"], "Донецкая Народная Республика")
 
+    def test_revenue_mln_to_rubles(self) -> None:
+        self.assertEqual(
+            checko_modals._revenue_mln_to_rubles_str(1, 1_000_000),
+            "1000000",
+        )
+        self.assertEqual(
+            checko_modals._revenue_mln_to_rubles_str(10, 1_000_000),
+            "10000000",
+        )
+        self.assertEqual(
+            checko_modals._revenue_mln_to_rubles_str(100, 1_000_000),
+            "100000000",
+        )
+        self.assertEqual(checko_modals._revenue_mln_to_rubles_str(0, 1_000_000), "")
+
     def test_region_search_queries(self) -> None:
         queries = checko_modals._region_search_queries(
             "34 Волгоградская область",

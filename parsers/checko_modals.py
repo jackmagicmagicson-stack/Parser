@@ -1365,6 +1365,13 @@ def _find_financial_scope(driver: WebDriver):
     )
 
 
+def _revenue_mln_to_rubles_str(value_mln: float, rubles_per_mln: int) -> str:
+    """GUI: млн руб. → значение для полей checko (1 → 1000000, 10 → 10000000)."""
+    if value_mln <= 0:
+        return ""
+    return str(int(round(value_mln * rubles_per_mln)))
+
+
 def set_financial_revenue(
     driver: WebDriver,
     min_mln: float,
@@ -1372,23 +1379,26 @@ def set_financial_revenue(
     *,
     rubles_per_mln: int = 1_000_000,
 ) -> None:
-    """#flush-collapse-5: q-toggle → От/До в div.mb-4 (значения в млн руб.)."""
+    """#flush-collapse-5: toggle → От/До; ввод в рублях (млн из GUI × 1_000_000)."""
     if min_mln <= 0 and max_mln <= 0:
         return
 
-    min_s = str(int(min_mln)) if min_mln > 0 else ""
-    max_s = str(int(max_mln)) if max_mln > 0 else ""
+    min_rub = _revenue_mln_to_rubles_str(min_mln, rubles_per_mln)
+    max_rub = _revenue_mln_to_rubles_str(max_mln, rubles_per_mln)
 
     _sleep(0.2)
-    filled = driver.execute_script(_JS_FILL_REVENUE_ACCORDION, min_s, max_s) or {}
+    filled = driver.execute_script(_JS_FILL_REVENUE_ACCORDION, min_rub, max_rub) or {}
     _sleep(0.3)
 
-    if (not filled.get("from") and min_mln > 0) or (not filled.get("to") and max_mln > 0):
-        min_rub = str(int(min_mln * rubles_per_mln)) if min_mln > 0 else ""
-        max_rub = str(int(max_mln * rubles_per_mln)) if max_mln > 0 else ""
-        filled = driver.execute_script(_JS_FILL_REVENUE_ACCORDION, min_rub, max_rub) or filled
-
     if not filled.get("from") and min_mln > 0:
-        logger.warning("Revenue «От» not filled (min=%s mln)", min_mln)
+        logger.warning(
+            "Revenue «От» not filled (min=%s mln → %s rub)",
+            min_mln,
+            min_rub,
+        )
     if not filled.get("to") and max_mln > 0:
-        logger.warning("Revenue «До» not filled (max=%s mln)", max_mln)
+        logger.warning(
+            "Revenue «До» not filled (max=%s mln → %s rub)",
+            max_mln,
+            max_rub,
+        )
