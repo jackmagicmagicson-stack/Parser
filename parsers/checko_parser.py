@@ -14,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from config.settings import SETTINGS
-from parsers import checko_card, checko_modals, checko_sidebar
+from parsers import checko_card, checko_modals, checko_results
 from parsers.category_merge import merge_category_rows
 from parsers.checko_modals import _is_shallow_activity_cache
 from parsers.base_parser import BaseParser
@@ -161,41 +161,68 @@ class CheckoParser(BaseParser):
         self._click_apply(driver)
         self._sleep()
 
-        links = self._collect_company_links(driver)
-        if not links:
+        try:
+            checko_results.wait_for_results_list(driver)
+        except TimeoutException:
             self._emit(progress, 100, "Ничего не найдено")
             return []
 
         collected: list[CompanyRecord] = []
+        seen_paths: set[str] = set()
         limit = params.limit
         max_pages = int(self._settings.get("MAX_PAGES", 100))
+        page_num = 0
 
-        for page in range(max_pages):
-            if page > 0:
-                if not self._go_next_page(driver):
-                    break
-                links = self._collect_company_links(driver)
-                self._sleep()
+        while page_num < max_pages:
+            info = checko_results.read_results_range(driver)
+            if not info:
+                logger.warning("Results range text not found")
+                break
+
+            total_site = info["total"]
+            target = min(limit, total_site)
+            self._emit(
+                progress,
+                12 + int(5 * page_num),
+                f"Список: {info['start']}–{info['end']} из {total_site}…",
+            )
+
+            links = checko_results.collect_company_links(driver)
+            if not links and page_num == 0:
+                self._emit(progress, 100, "Ничего не найдено")
+                return []
 
             for href in links:
-                if len(collected) >= limit:
+                if len(collected) >= target:
                     break
+                if href in seen_paths:
+                    continue
+                seen_paths.add(href)
                 try:
                     record = self._parse_company_page(driver, href, params)
                     if record and record.company_name:
                         collected.append(record)
-                        pct = 10 + int(80 * len(collected) / max(limit, 1))
+                        pct = 10 + int(80 * len(collected) / max(target, 1))
                         self._emit(
                             progress,
                             min(pct, 95),
-                            f"Собрано {len(collected)} / {limit}",
+                            f"Собрано {len(collected)} / {target}",
                         )
                 except Exception as exc:
                     logger.warning("Skip company %s: %s", href, exc)
                 self._sleep()
 
-            if len(collected) >= limit:
+            if len(collected) >= target:
                 break
+            if not checko_results.needs_another_page(info, len(collected), target):
+                break
+
+            if not checko_results.go_next_results_page(driver, info["end"]):
+                logger.info("No next results page (collected %d)", len(collected))
+                break
+
+            page_num += 1
+            self._sleep()
 
         if len(params.regions) <= 1:
             self._emit(progress, 100, f"Готово: {len(collected)} компаний")
@@ -361,36 +388,6 @@ class CheckoParser(BaseParser):
             sel.APPLY_BUTTON_TEXT,
         )
         time.sleep(3)
-
-    def _collect_company_links(self, driver: WebDriver) -> list[str]:
-        links = driver.execute_script(
-            """
-            return Array.from(document.querySelectorAll('a'))
-                .filter(a => a.pathname && a.pathname.includes('/company/')
-                    && !a.pathname.includes('/company/select'))
-                .map(a => a.pathname)
-                .filter((v, i, arr) => arr.indexOf(v) === i);
-            """
-        )
-        return links or []
-
-    def _go_next_page(self, driver: WebDriver) -> bool:
-        clicked = driver.execute_script(
-            """
-            const candidates = Array.from(document.querySelectorAll('.q-pagination button, .q-pagination a'));
-            for (const el of candidates) {
-                const label = (el.getAttribute('aria-label') || '') + (el.innerText || '');
-                if (/next|след|далее|вперед/i.test(label) && !el.disabled) {
-                    el.click();
-                    return true;
-                }
-            }
-            return false;
-            """
-        )
-        if clicked:
-            time.sleep(2)
-        return bool(clicked)
 
     def _parse_company_page(
         self,

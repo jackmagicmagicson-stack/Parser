@@ -41,6 +41,15 @@
 - `ActivityAccordion` — заголовок «Вид деятельности», 3 уровня, мультивыбор чекбоксов.
 - `RegionAccordion` — округ → список субъектов с чекбоксами (раскройте секцию заголовком).
 
+## Результаты поиска (`/select`, блок `#top`)
+
+1. Счётчик: `#top .select-section div.text-secondary.mb-2` — «Компании с 1 по 25 из 51».
+2. Собрать ссылки `/company/` на текущей странице (до 25).
+3. Если `end < total` — клик **вперёд** в `ul.pagination` (`li.page-item` → `a.page-link` → `svg`), не `.q-pagination`.
+4. Повторять, пока не набран `limit` или `end >= total`.
+
+Парсер: `parsers/checko_results.py`, цикл в `CheckoParser._run_task_with_driver`.
+
 ## Карточка компании
 
 | Поле | DOM |

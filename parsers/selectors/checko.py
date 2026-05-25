@@ -100,9 +100,18 @@ APPLY_BUTTON_TEXT = "Применить"
 OKVED_FILTER_INPUT = "input.q-field__native:not([readonly])"
 REVENUE_INPUT_SELECTOR = "input.q-field__native:not([readonly])"
 
-# Results
+# Results (after «Применить» on /select)
+RESULTS_SECTION = "#top .select-section"
+RESULTS_COUNT = "#top .select-section div.text-secondary.mb-2"
+RESULTS_PAGINATION = "#top .select-section ul.pagination"
+RESULTS_PAGE_SIZE = 25
+
 COMPANY_LINK_CSS = "a[href*='/company/']"
 COMPANY_LINK_SKIP = "/company/select"
+RESULTS_RANGE_RE = re.compile(
+    r"с\s+(\d+)\s+по\s+(\d+)\s+из\s+(\d+)",
+    re.IGNORECASE | re.UNICODE,
+)
 
 # Company card page
 COMPANY_NAME = "#cn"
