@@ -65,6 +65,19 @@ class TestCheckoModalsActivity(unittest.TestCase):
         variants = checko_modals._region_match_variants("Москва")
         self.assertEqual(variants, ["Москва"])
 
+    def test_district_search_hint(self) -> None:
+        hint = checko_modals._district_search_hint("Южный федеральный округ")
+        self.assertEqual(hint, "южный")
+
+    def test_region_match_with_spec(self) -> None:
+        spec = {
+            "region_code": "34",
+            "region_name": "Волгоградская область",
+            "district": "Южный федеральный округ",
+        }
+        variants = checko_modals._region_match_variants("34 Волгоградская область", spec=spec)
+        self.assertIn("Волгоградская область", variants)
+
 
 if __name__ == "__main__":
     unittest.main()

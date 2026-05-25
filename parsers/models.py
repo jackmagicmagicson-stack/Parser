@@ -17,6 +17,7 @@ class TaskParams:
     revenue_min_mln: float
     revenue_max_mln: float
     limit: int
+    region_specs: list[dict] = field(default_factory=list)
 
 
 @dataclass

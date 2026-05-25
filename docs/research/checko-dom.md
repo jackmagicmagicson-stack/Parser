@@ -16,22 +16,23 @@
 
 Парсер: `parsers/checko_modals.py` → `scrape_activity_tree_modal()`, выбор при задаче: `select_category_paths()` (раскрытие предков по path → чекбокс).
 
-## Регионы — модалка `#region_tree_modal`
+## Регионы — модалка `#location_tree_modal`
 
-1. Клик по полю «Все регионы».
-2. q-tree: федеральный округ (раскрыть стрелкой) → субъекты `77 Москва` с `.q-checkbox`.
-3. `region_code` = `77`, `region_name` = `Москва`, `district` = название округа.
+1. Клик по `#location_select_button input` («Все регионы»).
+2. Модалка: `#location_tree_modal` → `#vue_location` → `.q-tree.location-tree`.
+3. Раскрыть **федеральный округ** (напр. «Южный федеральный округ») → чекбокс субъекта (напр. «Волгоградская область»).
+4. В SQLite: `district` для подсказки округа при выборе.
 
-Парсер: `scrape_region_tree_modal()`, выбор при задаче: `select_regions()`.
+Парсер: `scrape_region_tree_modal()`, выбор: `select_regions(names, region_specs)`.
 
 ## Задача (run_task)
 
 | Параметр | Действие |
 |----------|----------|
 | `activity_paths` | Модалка **«Вид деятельности»** → DFS expand предков → `.q-checkbox` на узле |
-| `regions` | Модалка регионов → раскрыть округа → чекбокс по строке `77 Москва` |
-| Выручка | Блок «Финансовая отчётность» → toggle → поля **От** / **До** (рубли, млн×10⁶) |
-| Выручка | Блок «Финансовая отчётность» на форме (accordion или inline) → toggle → От/До |
+| `regions` | `#location_tree_modal` → округ → чекбокс субъекта |
+| Выручка | `#select-accordion` «Финансовая отчетность» → `q-toggle` → От/До в `div.mb-4` (млн, затем рубли) |
+| Применить | `#lsc #vue button.q-btn` «Применить» |
 | Статус | `q-toggle` «Только действующие» |
 
 ## GUI

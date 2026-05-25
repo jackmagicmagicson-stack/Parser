@@ -107,10 +107,16 @@ class CheckoParser(BaseParser):
         for idx, region in enumerate(params.regions):
             if len(collected) >= limit:
                 break
+            region_specs = [
+                r
+                for r in params.region_specs
+                if region in (r.get("region_name"), f"{r.get('region_code', '')} {r.get('region_name', '')}".strip())
+            ]
             sub = TaskParams(
                 site=params.site,
                 activity_paths=params.activity_paths,
                 regions=[region],
+                region_specs=region_specs,
                 status=params.status,
                 okved_filter=params.okved_filter,
                 revenue_min_mln=params.revenue_min_mln,
@@ -294,10 +300,12 @@ class CheckoParser(BaseParser):
         return bool(driver.find_elements(By.CSS_SELECTOR, sel.SELECT_ACCORDION))
 
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
+        if params.regions:
+            checko_modals.select_regions(
+                driver, params.regions, params.region_specs
+            )
         if params.activity_paths:
             checko_modals.select_category_paths(driver, params.activity_paths)
-        if params.regions:
-            checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)
         self._fill_okved_filter(driver, params.okved_filter)
         checko_modals.set_financial_revenue(
@@ -334,9 +342,19 @@ class CheckoParser(BaseParser):
     def _click_apply(self, driver: WebDriver) -> None:
         driver.execute_script(
             """
-            const btn = Array.from(document.querySelectorAll('button'))
-                .find(b => b.innerText.trim() === arguments[0]);
-            if (btn) { btn.scrollIntoView({block:'center'}); btn.click(); }
+            const label = arguments[0];
+            const scoped = Array.from(
+                document.querySelectorAll('#lsc #vue button.q-btn, #lsc button.q-btn')
+            );
+            let btn = scoped.find(b => (b.innerText || '').trim().includes(label));
+            if (!btn) {
+                btn = Array.from(document.querySelectorAll('button'))
+                    .find(b => (b.innerText || '').trim() === label);
+            }
+            if (btn) {
+                btn.scrollIntoView({ block: 'center' });
+                btn.click();
+            }
             """,
             sel.APPLY_BUTTON_TEXT,
         )

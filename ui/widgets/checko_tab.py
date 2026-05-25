@@ -192,6 +192,7 @@ class CheckoTab(QWidget):
             QMessageBox.warning(self, "Проверка", "Выберите хотя бы один вид деятельности.")
             return
 
+        region_rows = self.region_accordion.collect_checked_rows()
         regions = self.region_accordion.collect_checked_names()
         if not regions:
             QMessageBox.warning(self, "Проверка", "Выберите хотя бы один регион.")
@@ -203,7 +204,7 @@ class CheckoTab(QWidget):
             )
             return
 
-        params = self._collect_params(activity_paths, regions)
+        params = self._collect_params(activity_paths, regions, region_rows)
         self._set_busy(True)
         self.status_label.setText("Запуск задачи…")
 
@@ -213,7 +214,12 @@ class CheckoTab(QWidget):
         worker.signals.error.connect(self._on_error)
         QThreadPool.globalInstance().start(worker)
 
-    def _collect_params(self, activity_paths: list[str], regions: list[str]) -> TaskParams:
+    def _collect_params(
+        self,
+        activity_paths: list[str],
+        regions: list[str],
+        region_rows: list[dict] | None = None,
+    ) -> TaskParams:
         status = self.status_combo.currentText()
         if status == "все":
             status = ""
@@ -221,6 +227,7 @@ class CheckoTab(QWidget):
             site="checko",
             activity_paths=activity_paths,
             regions=regions,
+            region_specs=region_rows or [],
             status=status,
             okved_filter=self.okved_edit.text().strip(),
             revenue_min_mln=self.revenue_min_spin.value(),

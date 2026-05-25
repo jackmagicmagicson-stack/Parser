@@ -13,9 +13,18 @@ REGION_INPUT_VALUE = "регион"
 # Activity / region modals (q-tree)
 ACTIVITY_SELECT_BUTTON = "#activity_select_button"
 ACTIVITY_SELECT_INPUT = "#activity_select_button input.q-field__native"
+LOCATION_SELECT_BUTTON = "#location_select_button"
+LOCATION_SELECT_INPUT = "#location_select_button input.q-field__native"
 REGION_SELECT_INPUT = (
+    "#location_select_button input.q-field__native, "
     "#region_select_button input.q-field__native, "
     "#regions_select_button input.q-field__native"
+)
+LOCATION_MODAL = "#location_tree_modal"
+LOCATION_MODAL_SHOW = "#location_tree_modal.modal.show"
+LOCATION_TREE = (
+    "#location_tree_modal #vue_location .location-tree, "
+    "#location_tree_modal .location-tree, #vue_location .location-tree"
 )
 ACTIVITY_MODAL = "#activity_tree_modal"
 ACTIVITY_MODAL_SHOW = "#activity_tree_modal.modal.show"
@@ -29,11 +38,22 @@ ACTIVITY_TREE_CHILDREN = ":scope > .q-tree__children, :scope > .q-tree__node-col
 
 MAX_ACTIVITY_EXPAND_CLICKS = 800
 MAX_ACTIVITY_NODES = 2000
-REGION_MODAL = "#region_tree_modal, #regions_tree_modal"
+REGION_MODAL = "#location_tree_modal, #region_tree_modal, #regions_tree_modal"
 REGION_TREE = (
+    "#location_tree_modal #vue_location .location-tree, "
+    "#location_tree_modal .location-tree, "
     "#region_tree_modal .q-tree, #regions_tree_modal .q-tree, "
-    "#vue_region .q-tree, #vue_regions .q-tree"
+    "#vue_region .q-tree, #vue_regions .q-tree, #vue_location .location-tree"
 )
+FINANCIAL_ACCORDION = "#select-accordion .accordion-item"
+FINANCIAL_ACCORDION_BUTTON = (
+    "#select-accordion .accordion-button"
+)
+FINANCIAL_ACCORDION_BODY = (
+    "#select-accordion .accordion-collapse.show .accordion-body, "
+    "#flush-collapse-5 .accordion-body"
+)
+APPLY_BUTTON_SCOPE = "#lsc #vue button.q-btn"
 
 MODAL_SHOW = ".modal.show"
 MODAL_BODY = ".modal.show .modal-body"

@@ -187,6 +187,17 @@ class RegionAccordion(QWidget):
             names.extend(section.checked_region_names())
         return names
 
+    def collect_checked_rows(self) -> list[dict]:
+        rows: list[dict] = []
+        for section in self._sections:
+            for i in range(section._list.count()):
+                item = section._list.item(i)
+                if item.checkState() == Qt.CheckState.Checked:
+                    row = item.data(Qt.ItemDataRole.UserRole)
+                    if isinstance(row, dict):
+                        rows.append(row)
+        return rows
+
     def reset(self) -> None:
         for section in self._sections:
             section.reset()
