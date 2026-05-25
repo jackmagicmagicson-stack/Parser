@@ -6,14 +6,15 @@
 
 ## Виды деятельности — модалка `#activity_tree_modal`
 
-1. Клик по readonly полю «Все виды деятельности» (`input.q-field__native`, value содержит «деятельност»).
+1. Клик по `#activity_select_button input.q-field__native` («Все виды деятельности»); fallback — любое readonly-поле с «деятельност» в value.
 2. Модалка: `#activity_tree_modal` → `#vue_activity` → `.q-tree.activity-tree`.
-3. Раскрытие уровней: клик по `i.q-tree__arrow` (`arrow_forward_ios`) у `.q-tree__node--parent`.
-4. До **3 уровней** иерархии; `category_code` = путь (`F`, `F/41`, `F/41.20` — третий уровень с точкой в коде, один слэш).
-5. Парсер раскрывает все секции q-tree (глобально + по каждой букве A–Z), затем собирает узлы в SQLite.
-5. «Готово» закрывает модалку.
+3. Сбор: **DFS** — для каждой корневой секции A–U клик только по `.q-tree__arrow` текущего родителя, ожидание детей, обход вглубь до 3 уровней. Без глобального «expand all» по всему дереву.
+4. `category_code` = путь (`F`, `F/41`, `F/41.20`).
+5. Лимиты: `MAX_ACTIVITY_EXPAND_CLICKS` (800), `MAX_ACTIVITY_NODES` (2000).
+6. Если после DFS только буквы верхнего уровня — дополнение через «Быстрый поиск» (01–99, A–U).
+7. «Готово» закрывает модалку. Полный прогон ~5–15 мин в видимом Chrome.
 
-Парсер: `parsers/checko_modals.py` → `scrape_activity_tree_modal()`.
+Парсер: `parsers/checko_modals.py` → `scrape_activity_tree_modal()`, выбор при задаче: `select_category_paths()` (раскрытие предков по path → чекбокс).
 
 ## Регионы — модалка `#region_tree_modal`
 

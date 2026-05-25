@@ -11,8 +11,20 @@ ACTIVITY_INPUT_VALUE = "деятельност"
 REGION_INPUT_VALUE = "регион"
 
 # Activity / region modals (q-tree)
+ACTIVITY_SELECT_BUTTON = "#activity_select_button"
+ACTIVITY_SELECT_INPUT = "#activity_select_button input.q-field__native"
 ACTIVITY_MODAL = "#activity_tree_modal"
-ACTIVITY_TREE = "#activity_tree_modal .activity-tree, #vue_activity .activity-tree"
+ACTIVITY_MODAL_SHOW = "#activity_tree_modal.modal.show"
+ACTIVITY_TREE = (
+    "#activity_tree_modal #vue_activity .activity-tree, "
+    "#activity_tree_modal .activity-tree, #vue_activity .activity-tree"
+)
+ACTIVITY_TREE_NODE_PARENT = ".q-tree__node--parent"
+ACTIVITY_TREE_ARROW = ":scope > .q-tree__node-header .q-tree__arrow"
+ACTIVITY_TREE_CHILDREN = ":scope > .q-tree__children, :scope > .q-tree__node-collapsible > .q-tree__children"
+
+MAX_ACTIVITY_EXPAND_CLICKS = 800
+MAX_ACTIVITY_NODES = 2000
 REGION_MODAL = "#region_tree_modal, #regions_tree_modal"
 REGION_TREE = (
     "#region_tree_modal .q-tree, #regions_tree_modal .q-tree, "

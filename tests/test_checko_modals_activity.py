@@ -5,6 +5,8 @@ from __future__ import annotations
 import unittest
 
 from parsers import checko_modals
+from parsers.category_paths import build_child_path
+from parsers.selectors import checko as sel
 
 
 class TestCheckoModalsActivity(unittest.TestCase):
@@ -19,6 +21,39 @@ class TestCheckoModalsActivity(unittest.TestCase):
         self.assertTrue(checko_modals._is_shallow_activity_cache(shallow))
         self.assertFalse(checko_modals._is_shallow_activity_cache(deep))
         self.assertTrue(checko_modals._is_shallow_activity_cache([]))
+
+    def test_activity_path_from_label(self) -> None:
+        self.assertEqual(
+            checko_modals._activity_path_from_label("", "F Строительство"),
+            "F",
+        )
+        self.assertEqual(
+            checko_modals._activity_path_from_label("F", "41.20 Строительные работы"),
+            "F/41.20",
+        )
+        self.assertEqual(
+            build_child_path("F", "41 Обработка"),
+            "F/41",
+        )
+
+    def test_dfs_state_limits(self) -> None:
+        state = checko_modals._ActivityDfsState(
+            progress=None,
+            max_expand=2,
+            max_nodes=3,
+        )
+        state.record_row("A", "A Сельское")
+        state.record_row("B", "B Добыча")
+        self.assertFalse(state.limit_reached())
+        state.expand_clicks = 2
+        self.assertTrue(state.limit_reached())
+        state.expand_clicks = 0
+        state.record_row("C", "C Производство")
+        self.assertTrue(state.limit_reached())
+
+    def test_activity_limits_constants(self) -> None:
+        self.assertGreaterEqual(sel.MAX_ACTIVITY_EXPAND_CLICKS, 500)
+        self.assertGreaterEqual(sel.MAX_ACTIVITY_NODES, 1000)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from parsers.category_merge import merge_category_rows
+from parsers.category_paths import build_child_path, path_tail
 from parsers.selectors import checko as sel
 
 logger = logging.getLogger(__name__)
@@ -172,12 +173,100 @@ for (const node of root.querySelectorAll('.q-tree__node')) {
 return false;
 """
 
+_JS_NODE_META = """
+const node = arguments[0];
+const header = node.querySelector(':scope > .q-tree__node-header');
+if (!header) return null;
+const clone = header.cloneNode(true);
+clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+const label = (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+const expanded = header.getAttribute('aria-expanded') === 'true';
+const isParent = node.classList.contains('q-tree__node--parent');
+return { label, expanded, isParent };
+"""
+
+_JS_EXPAND_NODE = """
+const node = arguments[0];
+const header = node.querySelector(':scope > .q-tree__node-header');
+if (!header) return false;
+if (header.getAttribute('aria-expanded') === 'true') return false;
+const arrow = header.querySelector('.q-tree__arrow');
+const target = arrow || header;
+target.scrollIntoView({ block: 'nearest' });
+target.click();
+return true;
+"""
+
+_JS_CHILD_COUNT = """
+const node = arguments[0];
+const wrap = node.querySelector(
+    ':scope > .q-tree__node-collapsible > .q-tree__children, :scope > .q-tree__children'
+);
+if (!wrap) return 0;
+return wrap.querySelectorAll(':scope > .q-tree__node').length;
+"""
+
+_JS_GET_NODE_BY_INDICES = """
+const root = arguments[0];
+const indices = arguments[1];
+if (!indices || !indices.length) return null;
+let current = null;
+for (let d = 0; d < indices.length; d++) {
+    let children;
+    if (d === 0) {
+        children = root.querySelectorAll(':scope > .q-tree__node');
+    } else {
+        const wrap = current.querySelector(
+            ':scope > .q-tree__node-collapsible > .q-tree__children, :scope > .q-tree__children'
+        );
+        if (!wrap) return null;
+        children = wrap.querySelectorAll(':scope > .q-tree__node');
+    }
+    const idx = indices[d];
+    if (idx < 0 || idx >= children.length) return null;
+    current = children[idx];
+}
+return current;
+"""
+
+_JS_ROOT_CHILD_COUNT = """
+const root = arguments[0];
+return root.querySelectorAll(':scope > .q-tree__node').length;
+"""
+
+_JS_FIND_NODE_BY_SEGMENT = """
+const root = arguments[0];
+const segment = (arguments[1] || '').toLowerCase().trim();
+if (!segment) return null;
+for (const node of root.querySelectorAll('.q-tree__node')) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header) continue;
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    const label = (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+    const low = label.toLowerCase();
+    if (low === segment || low.startsWith(segment + ' ') || low.includes(' ' + segment + ' ')) {
+        return node;
+    }
+}
+return null;
+"""
+
 
 def _sleep(sec: float | None = None) -> None:
     time.sleep(sec if sec is not None else sel.TREE_EXPAND_SLEEP)
 
 
 def open_filter_modal(driver: WebDriver, value_substr: str) -> None:
+    if sel.ACTIVITY_INPUT_VALUE in value_substr.lower():
+        for inp in driver.find_elements(By.CSS_SELECTOR, sel.ACTIVITY_SELECT_INPUT):
+            driver.execute_script("arguments[0].click();", inp)
+            WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, sel.MODAL_SHOW))
+            )
+            _sleep(sel.MODAL_WAIT)
+            return
+
     for inp in driver.find_elements(By.CSS_SELECTOR, "input.q-field__native[readonly]"):
         if value_substr in (inp.get_attribute("value") or "").lower():
             driver.execute_script("arguments[0].click();", inp)
@@ -218,6 +307,218 @@ def _is_shallow_activity_cache(rows: list[dict]) -> bool:
 def _refind_activity_tree(driver: WebDriver, tree: WebElement | None) -> WebElement | None:
     found = _find_tree(driver, sel.ACTIVITY_TREE)
     return found or tree
+
+
+class _ActivityDfsState:
+    """Mutable counters for DFS scrape (limits + progress)."""
+
+    __slots__ = (
+        "collected",
+        "expand_clicks",
+        "max_expand",
+        "max_nodes",
+        "progress",
+        "root_total",
+        "roots_done",
+    )
+
+    def __init__(
+        self,
+        *,
+        progress: Callable[[int, str], None] | None,
+        max_expand: int,
+        max_nodes: int,
+    ) -> None:
+        self.collected: dict[str, dict] = {}
+        self.expand_clicks = 0
+        self.max_expand = max_expand
+        self.max_nodes = max_nodes
+        self.progress = progress
+        self.root_total = 0
+        self.roots_done = 0
+
+    def limit_reached(self) -> bool:
+        return (
+            self.expand_clicks >= self.max_expand
+            or len(self.collected) >= self.max_nodes
+        )
+
+    def record_row(self, path: str, label: str) -> None:
+        if path and path not in self.collected:
+            self.collected[path] = {
+                "category_code": path,
+                "category_name": label,
+            }
+
+
+def _activity_path_from_label(parent_path: str, label: str) -> str | None:
+    return build_child_path(parent_path, label)
+
+
+def _get_activity_node(
+    driver: WebDriver, tree: WebElement, indices: list[int]
+) -> WebElement | None:
+    return driver.execute_script(_JS_GET_NODE_BY_INDICES, tree, indices)
+
+
+def _node_meta(driver: WebDriver, node: WebElement) -> dict | None:
+    return driver.execute_script(_JS_NODE_META, node) or None
+
+
+def _expand_activity_node(driver: WebDriver, node: WebElement) -> bool:
+    return bool(driver.execute_script(_JS_EXPAND_NODE, node))
+
+
+def _child_count(driver: WebDriver, node: WebElement) -> int:
+    return int(driver.execute_script(_JS_CHILD_COUNT, node) or 0)
+
+
+def _wait_for_children(driver: WebDriver, node: WebElement, attempts: int = 12) -> bool:
+    for _ in range(attempts):
+        if _child_count(driver, node) > 0:
+            return True
+        _sleep(0.25)
+    return False
+
+
+def _walk_activity_indices(
+    driver: WebDriver,
+    tree: WebElement,
+    indices: list[int],
+    parent_path: str,
+    depth: int,
+    state: _ActivityDfsState,
+) -> None:
+    if state.limit_reached() or depth > sel.MAX_CATEGORY_DEPTH:
+        return
+
+    tree = _refind_activity_tree(driver, tree) or tree
+    node = _get_activity_node(driver, tree, indices)
+    if node is None:
+        return
+
+    meta = _node_meta(driver, node)
+    if not meta or not meta.get("label"):
+        return
+
+    label = str(meta["label"])
+    path = _activity_path_from_label(parent_path, label)
+    if not path:
+        return
+
+    if depth == 1 and state.root_total == 0:
+        state.root_total = int(
+            driver.execute_script(_JS_ROOT_CHILD_COUNT, tree) or 0
+        )
+
+    state.record_row(path, label)
+
+    if depth == 1 and state.progress:
+        state.roots_done += 1
+        pct = 25 + int(50 * state.roots_done / max(state.root_total, 1))
+        state.progress(pct, f"Раскрытие: {path} ({state.roots_done}/{state.root_total})…")
+
+    is_parent = bool(meta.get("isParent"))
+    if not is_parent or depth >= sel.MAX_CATEGORY_DEPTH:
+        return
+
+    if not meta.get("expanded"):
+        if state.expand_clicks >= state.max_expand:
+            return
+        if _expand_activity_node(driver, node):
+            state.expand_clicks += 1
+            _wait_for_children(driver, node)
+        tree = _refind_activity_tree(driver, tree) or tree
+        node = _get_activity_node(driver, tree, indices)
+        if node is None:
+            return
+
+    tree = _refind_activity_tree(driver, tree) or tree
+    for row in _collect_activity_rows(driver, tree):
+        state.collected[row["category_code"]] = row
+
+    tree = _refind_activity_tree(driver, tree) or tree
+    node = _get_activity_node(driver, tree, indices)
+    if node is None:
+        return
+
+    count = _child_count(driver, node)
+    for child_idx in range(count):
+        if state.limit_reached():
+            break
+        _walk_activity_indices(
+            driver,
+            tree,
+            indices + [child_idx],
+            path,
+            depth + 1,
+            state,
+        )
+
+
+def _scrape_activity_via_tree_expand(
+    driver: WebDriver,
+    tree: WebElement,
+    progress: Callable[[int, str], None] | None = None,
+    *,
+    max_sections: int | None = None,
+) -> list[dict]:
+    """DFS: expand one parent at a time via .q-tree__arrow (no global expand-all)."""
+    state = _ActivityDfsState(
+        progress=progress,
+        max_expand=sel.MAX_ACTIVITY_EXPAND_CLICKS,
+        max_nodes=sel.MAX_ACTIVITY_NODES,
+    )
+
+    tree = _refind_activity_tree(driver, tree) or tree
+    root_count = int(driver.execute_script(_JS_ROOT_CHILD_COUNT, tree) or 0)
+    state.root_total = root_count
+
+    for root_idx in range(root_count):
+        if state.limit_reached():
+            break
+        if max_sections is not None and root_idx >= max_sections:
+            break
+        _walk_activity_indices(driver, tree, [root_idx], "", 1, state)
+
+    if state.limit_reached():
+        logger.warning(
+            "Activity DFS stopped at limits: expands=%d nodes=%d",
+            state.expand_clicks,
+            len(state.collected),
+        )
+
+    logger.info(
+        "Activity DFS scrape: %d nodes, %d expand clicks",
+        len(state.collected),
+        state.expand_clicks,
+    )
+    return sorted(state.collected.values(), key=lambda r: r["category_code"])
+
+
+def _expand_activity_path_segments(
+    driver: WebDriver,
+    tree: WebElement,
+    segments: list[str],
+) -> WebElement | None:
+    """Expand ancestors for path segments; return node for last segment if found."""
+    if not segments:
+        return None
+
+    tree = _refind_activity_tree(driver, tree) or tree
+    node: WebElement | None = None
+    for i, segment in enumerate(segments):
+        tree = _refind_activity_tree(driver, tree) or tree
+        node = driver.execute_script(_JS_FIND_NODE_BY_SEGMENT, tree, segment)
+        if node is None:
+            return None
+        if i < len(segments) - 1:
+            meta = _node_meta(driver, node)
+            if meta and meta.get("isParent") and not meta.get("expanded"):
+                _expand_activity_node(driver, node)
+                _sleep()
+
+    return node
 
 
 def _collect_activity_rows(driver: WebDriver, tree: WebElement) -> list[dict]:
@@ -297,8 +598,10 @@ def _scrape_activity_via_search(
 def scrape_activity_tree_modal(
     driver: WebDriver,
     progress: Callable[[int, str], None] | None = None,
+    *,
+    max_sections: int | None = None,
 ) -> list[dict]:
-    """Open #activity_tree_modal, collect paths via quick-search (no q-tree expand loops)."""
+    """Open #activity_tree_modal, DFS expand via .q-tree__arrow (search as fallback)."""
 
     def _emit(pct: int, msg: str) -> None:
         if progress:
@@ -312,7 +615,13 @@ def scrape_activity_tree_modal(
         close_filter_modal(driver)
         return []
 
-    rows = _scrape_activity_via_search(driver, tree, progress=_emit)
+    rows = _scrape_activity_via_tree_expand(
+        driver, tree, progress=_emit, max_sections=max_sections
+    )
+    if _is_shallow_activity_cache(rows):
+        _emit(78, "Дополнение через быстрый поиск…")
+        search_rows = _scrape_activity_via_search(driver, tree, progress=_emit)
+        rows = merge_category_rows(rows, search_rows)
 
     close_filter_modal(driver)
     deep = sum(1 for r in rows if "/" in r.get("category_code", ""))
@@ -402,7 +711,7 @@ def _click_modal_row(driver: WebDriver, text: str) -> None:
 
 
 def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
-    """Select paths via quick-search + checkbox (no full-tree expand)."""
+    """Expand path ancestors in q-tree, then toggle checkbox (search as fallback)."""
     if not paths:
         return
     open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
@@ -415,23 +724,30 @@ def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
     search = search_inputs[0] if search_inputs else None
 
     for path in paths:
-        tail = path.split("/")[-1]
-        queries = [tail, path.replace("/", " "), path]
-        if search:
-            for q in queries:
+        segments = [s for s in path.split("/") if s]
+        tail = path_tail(path)
+        tree = _refind_activity_tree(driver, tree) or tree
+        node = _expand_activity_path_segments(driver, tree, segments)
+        toggled = False
+        if node is not None:
+            meta = _node_meta(driver, node)
+            label = (meta or {}).get("label") or tail
+            toggled = bool(
+                driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, label)
+                or driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, tail)
+            )
+        if not toggled and search:
+            for q in (tail, path.replace("/", " "), path):
                 if not q:
                     continue
                 _set_modal_search(driver, search, q)
                 _sleep(0.3)
                 tree = _refind_activity_tree(driver, tree) or tree
                 if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, tail):
+                    toggled = True
                     break
-                if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, q):
-                    break
-        else:
-            for label in (tail, path.replace("/", " ")):
-                if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, label):
-                    break
+        elif not toggled:
+            toggled = bool(driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, tail))
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
     if search:
