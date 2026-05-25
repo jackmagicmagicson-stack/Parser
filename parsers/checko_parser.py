@@ -19,7 +19,7 @@ from parsers.category_merge import merge_category_rows
 from parsers.checko_modals import _is_shallow_activity_cache
 from parsers.base_parser import BaseParser
 from parsers.company_text import REVENUE_RUBLES_PER_MLN
-from parsers.models import CompanyRecord, TaskParams
+from parsers.models import CompanyRecord, TaskParams, format_task_category
 from parsers.selectors import checko as sel
 from parsers.webdriver_factory import create_chrome_driver
 
@@ -88,60 +88,12 @@ class CheckoParser(BaseParser):
         params: TaskParams,
         progress: ProgressCallback = None,
     ) -> list[CompanyRecord]:
+        """One search on checko: all selected regions checked in a single modal session."""
         driver = self._driver_factory()
         try:
-            if len(params.regions) <= 1:
-                return self._run_task_with_driver(driver, params, progress)
-            return self._run_task_multi_region(driver, params, progress)
+            return self._run_task_with_driver(driver, params, progress)
         finally:
             driver.quit()
-
-    def _run_task_multi_region(
-        self,
-        driver: WebDriver,
-        params: TaskParams,
-        progress: ProgressCallback,
-    ) -> list[CompanyRecord]:
-        collected: list[CompanyRecord] = []
-        seen_urls: set[str] = set()
-        limit = params.limit
-
-        for idx, region in enumerate(params.regions):
-            if len(collected) >= limit:
-                break
-            region_specs = [
-                r
-                for r in params.region_specs
-                if region in (r.get("region_name"), f"{r.get('region_code', '')} {r.get('region_name', '')}".strip())
-            ]
-            sub = TaskParams(
-                site=params.site,
-                activity_paths=params.activity_paths,
-                regions=[region],
-                region_specs=region_specs,
-                status=params.status,
-                okved_filter=params.okved_filter,
-                revenue_min_mln=params.revenue_min_mln,
-                revenue_max_mln=params.revenue_max_mln,
-                limit=limit - len(collected),
-            )
-            self._emit(
-                progress,
-                5 + int(5 * idx / max(len(params.regions), 1)),
-                f"Регион {region} ({idx + 1}/{len(params.regions)})…",
-            )
-            batch = self._run_task_with_driver(driver, sub, progress, reset_page=True)
-            for rec in batch:
-                key = rec.company_name.lower()
-                if key in seen_urls:
-                    continue
-                seen_urls.add(key)
-                collected.append(rec)
-                if len(collected) >= limit:
-                    break
-
-        self._emit(progress, 100, f"Готово: {len(collected)} компаний")
-        return collected[:limit]
 
     def _run_task_with_driver(
         self,
@@ -205,8 +157,7 @@ class CheckoParser(BaseParser):
                 logger.warning("Skip company %s: %s", href, exc)
             self._sleep()
 
-        if len(params.regions) <= 1:
-            self._emit(progress, 100, f"Готово: {len(collected)} компаний")
+        self._emit(progress, 100, f"Готово: {len(collected)} компаний")
         return collected[:limit]
 
     def _open_page(self, driver: WebDriver) -> None:
@@ -310,12 +261,14 @@ class CheckoParser(BaseParser):
         return bool(driver.find_elements(By.CSS_SELECTOR, sel.SELECT_ACCORDION))
 
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
+        if params.activity_paths:
+            checko_modals.select_category_paths(driver, params.activity_paths)
         if params.regions:
+            n = len(params.regions)
+            logger.info("Selecting %d region(s) in one modal session", n)
             checko_modals.select_regions(
                 driver, params.regions, params.region_specs
             )
-        if params.activity_paths:
-            checko_modals.select_category_paths(driver, params.activity_paths)
         self._set_status(driver, params.status)
         self._fill_okved_filter(driver, params.okved_filter)
         checko_modals.set_financial_revenue(
@@ -387,8 +340,9 @@ class CheckoParser(BaseParser):
         body = driver.find_element(By.TAG_NAME, "body").text
         name = checko_card.parse_company_name(driver)
         phones = checko_card.parse_phones(driver)
-        category = checko_card.parse_activities(body, params.activity_paths)
-        leaders = checko_card.parse_leaders(body)
+        category = format_task_category(params)
+        leaders = checko_card.parse_leaders(driver, body)
+        address = checko_card.parse_address(driver)
         activity_path = params.activity_paths[0] if params.activity_paths else ""
 
         return CompanyRecord(
@@ -396,6 +350,7 @@ class CheckoParser(BaseParser):
             category=category,
             phones=phones,
             leaders=leaders,
+            address=address,
             activity_path=activity_path,
         )
 

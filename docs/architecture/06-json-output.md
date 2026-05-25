@@ -8,16 +8,17 @@
 
 | Поле | Тип | Описание |
 |------|-----|----------|
-| `company_name` | string | Наименование организации |
-| `category` | string | Текст **«Вид деятельности»** с карточки компании |
-| `phones` | array of strings | Телефоны |
-| `leaders` | array of strings | ФИО руководителей |
+| `company_name` | string | Наименование (`h1#cn`) |
+| `category` | string | Виды деятельности из **фильтра задачи** (подписи выбранных ОКВЭД в GUI) |
+| `leaders` | array of strings | ФИО ЛПР: директор и учредитель(и) с карточки |
+| `phones` | array of strings | Телефоны из `section#contacts`, формат **7XXXXXXXXXX** (11 цифр, напр. `79998887777`) |
+| `address` | string | Юридический адрес (`#copy-x-address` или блок «Контакты») |
 
 Поля фильтра задачи (регионы, выручка, коды из аккордеона) в JSON **не включаются**.
 
 ### Экспорт
 
-`export/json_exporter.py` вызывает `CompanyRecord.to_export_dict()` — ровно четыре ключа.
+`export/json_exporter.py` вызывает `CompanyRecord.to_export_dict()` — пять ключей из `JSON_EXPORT_FIELDS`.
 
 ### Пример
 
@@ -25,9 +26,10 @@
 [
   {
     "company_name": "ООО Пример",
-    "category": "Строительство жилых зданий",
+    "category": "41.20 Строительство жилых зданий",
+    "leaders": ["Иванов Иван Иванович", "Петров Пётр Петрович"],
     "phones": ["+7 (495) 123-45-67"],
-    "leaders": ["Иванов Иван Иванович"]
+    "address": "г. Москва, ул. Пример, д. 1"
   }
 ]
 ```

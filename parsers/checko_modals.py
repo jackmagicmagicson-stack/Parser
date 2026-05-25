@@ -1296,6 +1296,7 @@ def select_regions(
         return
 
     search = _find_location_modal_search(driver)
+    selected_count = 0
 
     for name in region_names:
         spec = specs_by_label.get(name) or specs_by_label.get(name.strip())
@@ -1317,7 +1318,9 @@ def select_regions(
             tree = _find_tree(driver, sel.REGION_TREE) or tree
             toggled = _select_location_region(driver, tree, variants, district)
 
-        if not toggled:
+        if toggled:
+            selected_count += 1
+        else:
             logger.warning(
                 "Location checkbox not toggled for %r (district=%r)",
                 name,
@@ -1325,6 +1328,11 @@ def select_regions(
             )
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
+    logger.info(
+        "Regions selected in modal: %d / %d",
+        selected_count,
+        len(region_names),
+    )
     close_location_modal(driver)
 
 

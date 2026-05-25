@@ -8,6 +8,7 @@ from parsers.company_text import (
     extract_category,
     extract_leaders,
     extract_okved,
+    format_phone_ru,
     normalize_phones,
 )
 
@@ -25,10 +26,20 @@ class TestCompanyText(unittest.TestCase):
         body = "Генеральный директор является Иванов Иван Иванович"
         self.assertEqual(extract_leaders(body, strict=True), [])
 
-    def test_normalize_phones_from_string(self) -> None:
+    def test_format_phone_ru_from_plus7(self) -> None:
+        self.assertEqual(format_phone_ru("+7 844 446-34-22"), "78444463422")
+        self.assertEqual(format_phone_ru("79998887777"), "79998887777")
+
+    def test_format_phone_ru_from_eight(self) -> None:
+        self.assertEqual(format_phone_ru("8 (999) 888-77-77"), "79998887777")
+
+    def test_format_phone_ru_ten_digits(self) -> None:
+        self.assertEqual(format_phone_ru("9998887777"), "79998887777")
+
+    def test_normalize_phones_dedupes_and_formats(self) -> None:
         self.assertEqual(
-            normalize_phones("+7 1, +7 2"),
-            ["+7 1", "+7 2"],
+            normalize_phones(["+7 (495) 123-45-67", "84951234567"]),
+            ["74951234567"],
         )
 
     def test_extract_category_from_quoted_okved(self) -> None:

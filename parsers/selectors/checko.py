@@ -122,10 +122,27 @@ RESULTS_RANGE_RE = re.compile(
 
 # Company card page
 COMPANY_NAME = "#cn"
+COMPANY_ADDRESS_SELECTORS = (
+    "#copy-x-address",
+    "section#contacts #copy-x-address",
+    "section#contacts span.copy",
+)
+CONTACTS_SECTION = "section#contacts"
 PHONE_LINK = "a[href^='tel:']"
 ACTIVITY_SECTION_LABEL = "Вид деятельности"
 DIRECTOR_KEYWORDS = ("генеральный директор", "директор", "руководитель", "председатель")
 FOUNDERS_LABEL = "Учредители"
+LEADER_FIO_RE = re.compile(
+    r"(?:(?:генеральный\s+)?директор|учредител[ья]?|руководител[ья]?|председател[ья]?)"
+    r"[^А-ЯЁ]*"
+    r"([А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+)"
+    r"(?:\s+ИНН|\s+с\s+\d|\s*$)",
+    re.IGNORECASE | re.UNICODE,
+)
+FIO_BEFORE_INN_RE = re.compile(
+    r"([А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+)(?:\s+ИНН|\s+с\s+\d)",
+    re.UNICODE,
+)
 
 # Timeouts (seconds)
 WAIT_TIMEOUT = 25

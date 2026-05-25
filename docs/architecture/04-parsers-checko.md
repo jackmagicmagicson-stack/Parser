@@ -46,15 +46,15 @@ status, okved_filter, revenue_min_mln, revenue_max_mln, limit
 ```
 
 ```text
-1. _fill_form via sidebar:
+1. _fill_form (модалки на main):
    - select_category_paths
-   - select_regions
+   - select_regions (все регионы в одной модалке)
    - status toggle, okved field
    - set_financial_revenue (секция «Финансовая отчётность»)
 2. «Применить»
 3. collect /company/ links, pagination
 4. per company: parse #cn, activities filtered by category_paths, leaders
-5. multi-region: отдельный прогон + dedupe по имени
+5. несколько регионов: `select_regions` отмечает все субъекты в одной `#location_tree_modal`, один «Применить», общая пагинация
 ```
 
 ---
@@ -64,9 +64,9 @@ status, okved_filter, revenue_min_mln, revenue_max_mln, limit
 | Поле | Источник |
 |------|----------|
 | `company_name` | `#cn` |
-| `category` | «Вид деятельности», фильтр по `category_paths` |
-| `leaders` | директор + учредители |
-| `phones` | `tel:` ссылки |
-| `okved` | regex по body |
+| `category` | подписи выбранных видов деятельности в задаче (`activity_labels`) |
+| `leaders` | `article#top`: директор (`.flex-grow-1.ms-3`) и учредитель(и) (`.mb-3`) |
+| `phones` | `section#contacts`, `tel:` и колонка «Телефон» |
+| `address` | `#copy-x-address` / секция «Контакты» |
 
 См. [docs/research/checko-dom.md](../research/checko-dom.md).

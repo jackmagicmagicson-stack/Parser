@@ -50,7 +50,7 @@ python main.py
 - **Обновить категории:** ~1–2 мин (Chrome откроет модалку и пройдёт по кодам 01–99); в статусе должно быть **сотни+** видов, не ~22
 - Регионы: 2-уровневый аккордеон, мультивыбор
 - Выручка в **млн руб.**, видимый Chrome (Selenium Manager)
-- JSON: `company_name`, `category`, `phones`, `leaders`
+- JSON: `company_name`, `category`, `leaders`, `phones`, `address`
 - SQLite-кэш видов деятельности и регионов; фоновые задачи `ParseWorker`
 
 ## Документация

@@ -204,7 +204,10 @@ class CheckoTab(QWidget):
             )
             return
 
-        params = self._collect_params(activity_paths, regions, region_rows)
+        activity_labels = self._activity_labels_for_paths(activity_paths)
+        params = self._collect_params(
+            activity_paths, regions, region_rows, activity_labels
+        )
         self._set_busy(True)
         self.status_label.setText("Запуск задачи…")
 
@@ -214,11 +217,17 @@ class CheckoTab(QWidget):
         worker.signals.error.connect(self._on_error)
         QThreadPool.globalInstance().start(worker)
 
+    def _activity_labels_for_paths(self, paths: list[str]) -> list[str]:
+        rows = self._db.load_categories_for_site("checko")
+        by_code = {r["category_code"]: r["category_name"] for r in rows}
+        return [by_code.get(path, path.split("/")[-1]) for path in paths]
+
     def _collect_params(
         self,
         activity_paths: list[str],
         regions: list[str],
         region_rows: list[dict] | None = None,
+        activity_labels: list[str] | None = None,
     ) -> TaskParams:
         status = self.status_combo.currentText()
         if status == "все":
@@ -226,6 +235,7 @@ class CheckoTab(QWidget):
         return TaskParams(
             site="checko",
             activity_paths=activity_paths,
+            activity_labels=activity_labels or [],
             regions=regions,
             region_specs=region_rows or [],
             status=status,
