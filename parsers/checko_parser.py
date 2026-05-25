@@ -295,10 +295,7 @@ class CheckoParser(BaseParser):
 
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
         if params.activity_paths:
-            if self._sidebar_available(driver):
-                checko_sidebar.select_category_paths(driver, params.activity_paths)
-            else:
-                checko_modals.select_category_paths(driver, params.activity_paths)
+            checko_modals.select_category_paths(driver, params.activity_paths)
         if params.regions:
             checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)

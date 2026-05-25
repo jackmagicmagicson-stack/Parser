@@ -55,6 +55,16 @@ class TestCheckoModalsActivity(unittest.TestCase):
         self.assertGreaterEqual(sel.MAX_ACTIVITY_EXPAND_CLICKS, 500)
         self.assertGreaterEqual(sel.MAX_ACTIVITY_NODES, 1000)
 
+    def test_region_match_variants(self) -> None:
+        variants = checko_modals._region_match_variants("77 Москва")
+        self.assertIn("77 Москва", variants)
+        self.assertIn("Москва", variants)
+        self.assertIn("77", variants)
+
+    def test_region_match_variants_name_only(self) -> None:
+        variants = checko_modals._region_match_variants("Москва")
+        self.assertEqual(variants, ["Москва"])
+
 
 if __name__ == "__main__":
     unittest.main()

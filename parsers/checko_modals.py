@@ -173,6 +173,67 @@ for (const node of root.querySelectorAll('.q-tree__node')) {
 return false;
 """
 
+_JS_TOGGLE_NODE_CHECKBOX = """
+const node = arguments[0];
+if (!node) return false;
+const box = node.querySelector('.q-checkbox');
+if (box) {
+    if (box.getAttribute('aria-checked') !== 'true') {
+        box.scrollIntoView({ block: 'center' });
+        box.click();
+    }
+    return true;
+}
+const header = node.querySelector(':scope > .q-tree__node-header');
+if (header) {
+    header.scrollIntoView({ block: 'center' });
+    header.click();
+    return true;
+}
+return false;
+"""
+
+_JS_FILL_REVENUE_RANGE = """
+const root = arguments[0];
+const minVal = arguments[1];
+const maxVal = arguments[2];
+let fromInput = null;
+let toInput = null;
+const fields = root.querySelectorAll('.q-field');
+fields.forEach(field => {
+    const label = (field.innerText || '').toLowerCase();
+    const inp = field.querySelector('input.q-field__native:not([readonly])');
+    if (!inp || inp.offsetParent === null) return;
+    if (/\\bот\\b/.test(label) && !/\\bдо\\b/.test(label.split('до')[0])) fromInput = inp;
+    if (/\\bдо\\b/.test(label)) toInput = inp;
+});
+if (!fromInput || !toInput) {
+    const inputs = Array.from(root.querySelectorAll(
+        'input.q-field__native:not([readonly])'
+    )).filter(i => i.offsetParent !== null && !i.disabled);
+    const rev = inputs.filter(i => {
+        const ctx = (i.closest('.q-field, label, .mb-4') || {}).innerText || '';
+        return /выруч|финансов|revenue/i.test(ctx);
+    });
+    if (rev.length >= 2) {
+        fromInput = rev[0];
+        toInput = rev[1];
+    } else if (rev.length === 1 && !fromInput) {
+        fromInput = rev[0];
+    }
+}
+function setVal(inp, v) {
+    if (!inp || v === null || v === undefined || v === '') return;
+    inp.focus();
+    inp.value = String(v);
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+setVal(fromInput, minVal);
+setVal(toInput, maxVal);
+return { from: !!fromInput, to: !!toInput };
+"""
+
 _JS_NODE_META = """
 const node = arguments[0];
 const header = node.querySelector(':scope > .q-tree__node-header');
@@ -267,6 +328,15 @@ def open_filter_modal(driver: WebDriver, value_substr: str) -> None:
             _sleep(sel.MODAL_WAIT)
             return
 
+    if sel.REGION_INPUT_VALUE in value_substr.lower():
+        for inp in driver.find_elements(By.CSS_SELECTOR, sel.REGION_SELECT_INPUT):
+            driver.execute_script("arguments[0].click();", inp)
+            WebDriverWait(driver, sel.WAIT_TIMEOUT).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, sel.MODAL_SHOW))
+            )
+            _sleep(sel.MODAL_WAIT)
+            return
+
     for inp in driver.find_elements(By.CSS_SELECTOR, "input.q-field__native[readonly]"):
         if value_substr in (inp.get_attribute("value") or "").lower():
             driver.execute_script("arguments[0].click();", inp)
@@ -353,6 +423,50 @@ class _ActivityDfsState:
 
 def _activity_path_from_label(parent_path: str, label: str) -> str | None:
     return build_child_path(parent_path, label)
+
+
+def _region_match_variants(label: str) -> list[str]:
+    """Build search strings for region q-tree / checkbox (modal uses «77 Москва»)."""
+    text = label.strip()
+    if not text:
+        return []
+    variants: list[str] = []
+    seen: set[str] = set()
+
+    def add(v: str) -> None:
+        v = v.strip()
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            variants.append(v)
+
+    add(text)
+    m = sel.REGION_LINE.match(text)
+    if m:
+        add(f"{m.group(1)} {m.group(2)}")
+        add(m.group(2))
+        add(m.group(1))
+    elif " " in text:
+        code, _, name = text.partition(" ")
+        if code.isdigit():
+            add(f"{code} {name}")
+            add(name)
+            add(code)
+    return variants
+
+
+def _toggle_region_in_tree(driver: WebDriver, tree: WebElement, variants: list[str]) -> bool:
+    for variant in variants:
+        if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, variant):
+            return True
+    return False
+
+
+def _expand_region_tree_for_selection(driver: WebDriver, tree: WebElement, rounds: int = 6) -> None:
+    for _ in range(rounds):
+        clicks = driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 1)
+        if not clicks:
+            break
+        _sleep(0.35)
 
 
 def _get_activity_node(
@@ -717,6 +831,7 @@ def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
     open_filter_modal(driver, sel.ACTIVITY_INPUT_VALUE)
     tree = _find_tree(driver, sel.ACTIVITY_TREE)
     if tree is None:
+        logger.warning("Activity tree not found for selection")
         close_filter_modal(driver)
         return
 
@@ -730,6 +845,8 @@ def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
         node = _expand_activity_path_segments(driver, tree, segments)
         toggled = False
         if node is not None:
+            toggled = bool(driver.execute_script(_JS_TOGGLE_NODE_CHECKBOX, node))
+        if not toggled and node is not None:
             meta = _node_meta(driver, node)
             label = (meta or {}).get("label") or tail
             toggled = bool(
@@ -743,11 +860,17 @@ def select_category_paths(driver: WebDriver, paths: list[str]) -> None:
                 _set_modal_search(driver, search, q)
                 _sleep(0.3)
                 tree = _refind_activity_tree(driver, tree) or tree
+                node = driver.execute_script(_JS_FIND_NODE_BY_SEGMENT, tree, tail)
+                if node and driver.execute_script(_JS_TOGGLE_NODE_CHECKBOX, node):
+                    toggled = True
+                    break
                 if driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, tail):
                     toggled = True
                     break
         elif not toggled:
             toggled = bool(driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, tail))
+        if not toggled:
+            logger.warning("Activity checkbox not toggled for path %s", path)
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
     if search:
@@ -766,19 +889,29 @@ def select_regions(driver: WebDriver, region_names: list[str]) -> None:
     tree = _find_tree(driver, sel.REGION_TREE)
     if tree is None:
         for name in region_names:
-            _click_modal_row(driver, name)
+            variants = _region_match_variants(name)
+            clicked = False
+            for variant in variants:
+                _click_modal_row(driver, variant)
+                _sleep(0.4)
+                clicked = True
+                break
+            if not clicked:
+                _click_modal_row(driver, name)
             _sleep(sel.CHECKBOX_CLICK_SLEEP)
         close_filter_modal(driver)
         return
 
-    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, 4)
-    _sleep(0.4)
+    _expand_region_tree_for_selection(driver, tree)
 
     for name in region_names:
-        if not driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, name):
-            m = sel.REGION_LINE.match(name.strip())
-            if m:
-                driver.execute_script(_JS_TOGGLE_CHECKBOX, tree, f"{m.group(1)} {m.group(2)}")
+        tree = _find_tree(driver, sel.REGION_TREE) or tree
+        variants = _region_match_variants(name)
+        if not _toggle_region_in_tree(driver, tree, variants):
+            _expand_region_tree_for_selection(driver, tree, rounds=3)
+            tree = _find_tree(driver, sel.REGION_TREE) or tree
+            if not _toggle_region_in_tree(driver, tree, variants):
+                logger.warning("Region checkbox not toggled for %r", name)
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
     close_filter_modal(driver)
@@ -854,35 +987,16 @@ def set_financial_revenue(
     )
     _sleep(0.5)
 
-    values: list[str] = []
-    if min_mln > 0:
-        values.append(str(int(min_mln * rubles_per_mln)))
-    if max_mln > 0:
-        values.append(str(int(max_mln * rubles_per_mln)))
+    min_rub = str(int(min_mln * rubles_per_mln)) if min_mln > 0 else ""
+    max_rub = str(int(max_mln * rubles_per_mln)) if max_mln > 0 else ""
 
     filled = driver.execute_script(
-        """
-        const root = arguments[0];
-        const values = arguments[1];
-        const inputs = Array.from(root.querySelectorAll(
-            'input.q-field__native:not([readonly])'
-        )).filter(i => i.offsetParent !== null && !i.disabled);
-        const revenueInputs = inputs.filter(i => {
-            const ctx = (i.closest('label, .q-field, .mb-4') || {}).innerText || '';
-            return /выруч|финансов|revenue/i.test(ctx + (i.placeholder || ''));
-        });
-        const targets = revenueInputs.length >= values.length
-            ? revenueInputs.slice(0, values.length)
-            : inputs.slice(0, values.length);
-        for (let i = 0; i < values.length && i < targets.length; i++) {
-            targets[i].focus();
-            targets[i].value = values[i];
-            targets[i].dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        return targets.length;
-        """,
+        _JS_FILL_REVENUE_RANGE,
         scope,
-        values,
-    )
-    if not filled:
-        logger.warning("Could not fill financial revenue inputs in scope")
+        min_rub,
+        max_rub,
+    ) or {}
+    if not filled.get("from") and min_mln > 0:
+        logger.warning("Revenue «От» input not filled (min=%s mln)", min_mln)
+    if not filled.get("to") and max_mln > 0:
+        logger.warning("Revenue «До» input not filled (max=%s mln)", max_mln)

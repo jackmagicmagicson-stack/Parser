@@ -50,8 +50,8 @@ class _DistrictSection(QFrame):
             name = row["region_name"]
             code = row["region_code"]
             item = QListWidgetItem(name)
-            item.setToolTip(name)
-            item.setData(Qt.ItemDataRole.UserRole, code)
+            item.setToolTip(f"{code} {name}".strip())
+            item.setData(Qt.ItemDataRole.UserRole, row)
             item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
             self._list.addItem(item)
@@ -78,11 +78,18 @@ class _DistrictSection(QFrame):
         return self._expanded
 
     def checked_region_names(self) -> list[str]:
+        """Labels for checko modal: «77 Москва» (code + name)."""
         names: list[str] = []
         for i in range(self._list.count()):
             item = self._list.item(i)
             if item.checkState() == Qt.CheckState.Checked:
-                names.append(item.text())
+                row = item.data(Qt.ItemDataRole.UserRole)
+                if isinstance(row, dict):
+                    code = str(row.get("region_code", "")).strip()
+                    name = str(row.get("region_name", item.text())).strip()
+                    names.append(f"{code} {name}".strip() if code else name)
+                else:
+                    names.append(item.text())
         return names
 
     def reset(self) -> None:
@@ -96,7 +103,11 @@ class _DistrictSection(QFrame):
         for i in range(self._list.count()):
             item = self._list.item(i)
             text = item.text().lower()
-            code = str(item.data(Qt.ItemDataRole.UserRole) or "").lower()
+            row = item.data(Qt.ItemDataRole.UserRole)
+            if isinstance(row, dict):
+                code = str(row.get("region_code", "")).lower()
+            else:
+                code = str(row or "").lower()
             visible = not needle or needle in text or needle in code
             item.setHidden(not visible)
             any_visible = any_visible or visible

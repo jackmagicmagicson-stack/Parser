@@ -13,6 +13,10 @@ REGION_INPUT_VALUE = "регион"
 # Activity / region modals (q-tree)
 ACTIVITY_SELECT_BUTTON = "#activity_select_button"
 ACTIVITY_SELECT_INPUT = "#activity_select_button input.q-field__native"
+REGION_SELECT_INPUT = (
+    "#region_select_button input.q-field__native, "
+    "#regions_select_button input.q-field__native"
+)
 ACTIVITY_MODAL = "#activity_tree_modal"
 ACTIVITY_MODAL_SHOW = "#activity_tree_modal.modal.show"
 ACTIVITY_TREE = (
