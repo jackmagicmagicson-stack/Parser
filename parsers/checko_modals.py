@@ -364,38 +364,79 @@ setVal(toInput, maxVal);
 return { from: !!fromInput, to: !!toInput };
 """
 
+_JS_EXPAND_LOCATION_SEARCH_PARENT = """
+const root = arguments[0];
+for (const node of root.querySelectorAll('.q-tree__node--parent')) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header || header.offsetParent === null) continue;
+    if (header.getAttribute('aria-expanded') !== 'true') {
+        const arrow = header.querySelector('.q-tree__arrow');
+        (arrow || header).scrollIntoView({ block: 'nearest' });
+        (arrow || header).click();
+        return true;
+    }
+}
+return false;
+"""
+
+_JS_TOGGLE_LOCATION_SUBJECT = """
+const root = arguments[0];
+const variants = (arguments[1] || []).map(v => (v || '').toLowerCase().trim()).filter(Boolean);
+function matches(text) {
+    const low = (text || '').toLowerCase().trim();
+    if (!low) return false;
+    return variants.some(v => low === v || low.includes(v) || v.includes(low));
+}
+for (const node of root.querySelectorAll('.q-tree__node--child, .q-tree__node')) {
+    const header = node.querySelector(':scope > .q-tree__node-header');
+    if (!header || header.offsetParent === null) continue;
+    const clone = header.cloneNode(true);
+    clone.querySelectorAll('.q-tree__arrow, i, .q-checkbox').forEach(el => el.remove());
+    const label = (clone.innerText || '').trim().replace(/\\s+/g, ' ');
+    if (!matches(label)) continue;
+    const box = node.querySelector('.q-checkbox');
+    if (box) {
+        if (box.getAttribute('aria-checked') !== 'true') {
+            box.scrollIntoView({ block: 'center' });
+            box.click();
+        }
+        return true;
+    }
+}
+return false;
+"""
+
 _JS_FILL_REVENUE_ACCORDION = """
 const minVal = arguments[0];
 const maxVal = arguments[1];
-let body = null;
-for (const item of document.querySelectorAll('#select-accordion .accordion-item')) {
-    const btn = item.querySelector('.accordion-button');
-    if (!btn || !/финансов/i.test((btn.innerText || '').toLowerCase())) continue;
+for (const btn of document.querySelectorAll('#select-accordion .accordion-button')) {
+    if (!/финансов/i.test((btn.innerText || '').toLowerCase())) continue;
     if (btn.getAttribute('aria-expanded') !== 'true') {
         btn.scrollIntoView({ block: 'center' });
         btn.click();
     }
-    body = item.querySelector('.accordion-body');
     break;
 }
+const body = document.querySelector('#flush-collapse-5 .accordion-body');
 if (!body) return { ok: false, from: false, to: false };
-const toggle = body.querySelector('.q-toggle');
+const toggle = body.querySelector('div.mb-2 .q-toggle');
 if (toggle) {
-    const inner = toggle.querySelector('.q-toggle__inner');
-    if (inner && inner.classList.contains('q-toggle__inner--falsy')) {
+    const inner = toggle.querySelector('.q-toggle__inner--falsy, .q-toggle__inner');
+    if (!inner || inner.classList.contains('q-toggle__inner--falsy')) {
         toggle.scrollIntoView({ block: 'center' });
         toggle.click();
     }
 }
-const revenueBlock = body.querySelector('div.mb-4') || body;
-let inputs = Array.from(revenueBlock.querySelectorAll('input.q-field__native'))
-    .filter(i => i.offsetParent !== null);
-if (inputs.length < 2) {
-    inputs = Array.from(body.querySelectorAll('input.q-field__native'))
-        .filter(i => i.offsetParent !== null);
-}
+const revenueRow = body.querySelector('div.mb-4');
+const inputs = revenueRow
+    ? Array.from(revenueRow.querySelectorAll('input.q-field__native')).filter(i => i.offsetParent !== null)
+    : [];
 function setVal(inp, v) {
     if (!inp || v === null || v === undefined || v === '') return;
+    const field = inp.closest('.q-field');
+    if (field && field.classList.contains('q-field--disabled')) {
+        field.classList.remove('q-field--disabled');
+    }
     inp.focus();
     inp.removeAttribute('disabled');
     inp.value = String(v);
@@ -404,7 +445,7 @@ function setVal(inp, v) {
 }
 if (inputs.length >= 1) setVal(inputs[0], minVal);
 if (inputs.length >= 2) setVal(inputs[1], maxVal);
-return { ok: !!body, from: inputs.length >= 1, to: inputs.length >= 2 };
+return { ok: true, from: inputs.length >= 1, to: inputs.length >= 2 };
 """
 
 _JS_NODE_META = """
@@ -528,7 +569,33 @@ def open_filter_modal(driver: WebDriver, value_substr: str) -> None:
     raise TimeoutException(f"Не найдено поле фильтра: {value_substr}")
 
 
+def close_location_modal(driver: WebDriver) -> None:
+    """Confirm region selection — «Готово» in #location_tree_modal."""
+    clicked = driver.execute_script(
+        """
+        const root = document.querySelector('#location_tree_modal');
+        if (!root) return false;
+        for (const btn of root.querySelectorAll('button.q-btn')) {
+            const t = (btn.innerText || '').trim();
+            if (t === 'Готово' || t.includes('Готово')) {
+                btn.scrollIntoView({ block: 'center' });
+                btn.click();
+                return true;
+            }
+        }
+        return false;
+        """
+    )
+    if not clicked:
+        close_filter_modal(driver)
+    else:
+        _sleep(0.5)
+
+
 def close_filter_modal(driver: WebDriver) -> None:
+    if driver.find_elements(By.CSS_SELECTOR, sel.LOCATION_MODAL_SHOW):
+        close_location_modal(driver)
+        return
     done = driver.find_elements(By.XPATH, sel.MODAL_DONE_BUTTON)
     if done:
         driver.execute_script("arguments[0].click();", done[0])
@@ -699,6 +766,52 @@ def _select_location_region(
             _JS_SELECT_LOCATION_REGION, tree, "", variants
         ) or {}
         return bool(result.get("ok"))
+    return False
+
+
+def _region_search_queries(name: str, spec: dict | None = None) -> list[str]:
+    """Queries for location modal «Быстрый поиск» (e.g. Волгоградская область)."""
+    queries: list[str] = []
+    seen: set[str] = set()
+
+    def add(q: str) -> None:
+        q = q.strip()
+        if q and q.lower() not in seen:
+            seen.add(q.lower())
+            queries.append(q)
+
+    for v in _region_match_variants(name, spec=spec):
+        add(v)
+        low = v.lower()
+        if "область" in low:
+            add(v.replace(" область", "").replace(" Область", ""))
+        if "республика" in low:
+            add(v.split()[0] if v.split() else v)
+
+    return queries
+
+
+def _find_location_modal_search(driver: WebDriver) -> WebElement | None:
+    found = driver.find_elements(By.CSS_SELECTOR, sel.LOCATION_MODAL_SEARCH)
+    return found[0] if found else None
+
+
+def _select_region_via_search(
+    driver: WebDriver,
+    tree: WebElement,
+    search: WebElement,
+    name: str,
+    spec: dict | None,
+) -> bool:
+    variants = _region_match_variants(name, spec=spec)
+    for query in _region_search_queries(name, spec=spec):
+        _set_modal_search(driver, search, query)
+        _sleep(0.4)
+        tree = _find_tree(driver, sel.REGION_TREE) or tree
+        driver.execute_script(_JS_EXPAND_LOCATION_SEARCH_PARENT, tree)
+        _sleep(0.3)
+        if driver.execute_script(_JS_TOGGLE_LOCATION_SUBJECT, tree, variants):
+            return True
     return False
 
 
@@ -1051,7 +1164,7 @@ def scrape_region_tree_modal(
             ):
                 collected[row["region_code"]] = row
 
-    close_filter_modal(driver)
+    close_location_modal(driver)
     regions = sorted(collected.values(), key=lambda r: r["region_name"])
     logger.info("Location tree modal: %d regions", len(regions))
     return regions
@@ -1163,17 +1276,17 @@ def select_regions(
     region_names: list[str],
     region_specs: list[dict] | None = None,
 ) -> None:
-    """Open #location_tree_modal, expand federal district, tick subject checkbox."""
+    """#location_tree_modal: быстрый поиск → стрелка → чекбокс → «Готово»."""
     if not region_names:
         return
 
     specs_by_label: dict[str, dict] = {}
     for spec in region_specs or []:
-        name = str(spec.get("region_name", "")).strip()
+        rname = str(spec.get("region_name", "")).strip()
         code = str(spec.get("region_code", "")).strip()
-        if name:
-            specs_by_label[name] = spec
-            specs_by_label[f"{code} {name}".strip()] = spec
+        if rname:
+            specs_by_label[rname] = spec
+            specs_by_label[f"{code} {rname}".strip()] = spec
 
     open_filter_modal(driver, sel.REGION_INPUT_VALUE)
     tree = _find_tree(driver, sel.REGION_TREE)
@@ -1182,23 +1295,37 @@ def select_regions(
         close_filter_modal(driver)
         return
 
+    search = _find_location_modal_search(driver)
+
     for name in region_names:
         spec = specs_by_label.get(name) or specs_by_label.get(name.strip())
         district = str((spec or {}).get("district", "")).strip()
         variants = _region_match_variants(name, spec=spec)
         tree = _find_tree(driver, sel.REGION_TREE) or tree
-        if not _select_location_region(driver, tree, variants, district):
+        toggled = False
+
+        if search:
+            toggled = _select_region_via_search(driver, tree, search, name, spec)
+            try:
+                _set_modal_search(driver, search, "")
+                _sleep(0.1)
+            except Exception:
+                pass
+
+        if not toggled and not _select_location_region(driver, tree, variants, district):
             _expand_region_tree_for_selection(driver, tree, rounds=2)
             tree = _find_tree(driver, sel.REGION_TREE) or tree
-            if not _select_location_region(driver, tree, variants, district):
-                logger.warning(
-                    "Location checkbox not toggled for %r (district=%r)",
-                    name,
-                    district,
-                )
+            toggled = _select_location_region(driver, tree, variants, district)
+
+        if not toggled:
+            logger.warning(
+                "Location checkbox not toggled for %r (district=%r)",
+                name,
+                district,
+            )
         _sleep(sel.CHECKBOX_CLICK_SLEEP)
 
-    close_filter_modal(driver)
+    close_location_modal(driver)
 
 
 def wait_for_page_ready(driver: WebDriver) -> None:
@@ -1245,33 +1372,21 @@ def set_financial_revenue(
     *,
     rubles_per_mln: int = 1_000_000,
 ) -> None:
-    """#select-accordion «Финансовая отчетность»: toggle → От/До (млн, затем рубли)."""
+    """#flush-collapse-5: q-toggle → От/До в div.mb-4 (значения в млн руб.)."""
     if min_mln <= 0 and max_mln <= 0:
         return
 
-    min_mln_s = str(int(min_mln)) if min_mln > 0 else ""
-    max_mln_s = str(int(max_mln)) if max_mln > 0 else ""
-    min_rub_s = str(int(min_mln * rubles_per_mln)) if min_mln > 0 else ""
-    max_rub_s = str(int(max_mln * rubles_per_mln)) if max_mln > 0 else ""
+    min_s = str(int(min_mln)) if min_mln > 0 else ""
+    max_s = str(int(max_mln)) if max_mln > 0 else ""
 
-    filled: dict = {}
-    for min_val, max_val in ((min_mln_s, max_mln_s), (min_rub_s, max_rub_s)):
-        if not min_val and not max_val:
-            continue
-        _sleep(0.15)
-        filled = driver.execute_script(
-            _JS_FILL_REVENUE_ACCORDION, min_val, max_val
-        ) or {}
-        if filled.get("from") or filled.get("to"):
-            break
-        _sleep(0.6)
+    _sleep(0.2)
+    filled = driver.execute_script(_JS_FILL_REVENUE_ACCORDION, min_s, max_s) or {}
+    _sleep(0.3)
 
-    if not filled.get("ok"):
-        scope = _find_financial_scope(driver)
-        if scope:
-            filled = driver.execute_script(
-                _JS_FILL_REVENUE_RANGE, scope, min_rub_s, max_rub_s
-            ) or {}
+    if (not filled.get("from") and min_mln > 0) or (not filled.get("to") and max_mln > 0):
+        min_rub = str(int(min_mln * rubles_per_mln)) if min_mln > 0 else ""
+        max_rub = str(int(max_mln * rubles_per_mln)) if max_mln > 0 else ""
+        filled = driver.execute_script(_JS_FILL_REVENUE_ACCORDION, min_rub, max_rub) or filled
 
     if not filled.get("from") and min_mln > 0:
         logger.warning("Revenue «От» not filled (min=%s mln)", min_mln)

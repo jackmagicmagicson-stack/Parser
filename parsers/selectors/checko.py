@@ -22,6 +22,19 @@ REGION_SELECT_INPUT = (
 )
 LOCATION_MODAL = "#location_tree_modal"
 LOCATION_MODAL_SHOW = "#location_tree_modal.modal.show"
+LOCATION_MODAL_SEARCH = (
+    "#location_tree_modal #vue_location input[placeholder*='Быстрый'], "
+    "#location_tree_modal input[placeholder*='Быстрый']"
+)
+LOCATION_MODAL_DONE = (
+    "#location_tree_modal button.bg-primary, "
+    "#location_tree_modal #vue_location button.q-btn"
+)
+FINANCIAL_COLLAPSE = "#flush-collapse-5"
+FINANCIAL_TOGGLE = "#flush-collapse-5 .accordion-body div.mb-2 .q-toggle"
+FINANCIAL_REVENUE_INPUTS = (
+    "#flush-collapse-5 .accordion-body div.mb-4 input.q-field__native"
+)
 LOCATION_TREE = (
     "#location_tree_modal #vue_location .location-tree, "
     "#location_tree_modal .location-tree, #vue_location .location-tree"

@@ -88,6 +88,18 @@ class TestCheckoModalsActivity(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["region_code"], "Донецкая Народная Республика")
 
+    def test_region_search_queries(self) -> None:
+        queries = checko_modals._region_search_queries(
+            "34 Волгоградская область",
+            spec={
+                "region_code": "34",
+                "region_name": "Волгоградская область",
+                "district": "Южный федеральный округ",
+            },
+        )
+        self.assertIn("Волгоградская область", queries)
+        self.assertTrue(any("Волгоград" in q for q in queries))
+
     def test_region_match_with_spec(self) -> None:
         spec = {
             "region_code": "34",

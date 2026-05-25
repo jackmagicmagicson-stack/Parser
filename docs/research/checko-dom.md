@@ -18,12 +18,13 @@
 
 ## Регионы — модалка `#location_tree_modal`
 
-1. Клик по `#location_select_button input` («Все регионы»).
-2. Модалка: `#location_tree_modal` → `#vue_location` → `.q-tree.location-tree`.
-3. Раскрыть **федеральный округ** (напр. «Южный федеральный округ») → чекбокс субъекта (напр. «Волгоградская область»).
-4. В SQLite: `district` для подсказки округа при выборе.
+1. Клик `#location_select_button input` («Все регионы»).
+2. `#vue_location` → поле **«Быстрый поиск»** → запрос (напр. «Волгоградская»).
+3. Клик `.q-tree__arrow` у найденного родителя → чекбокс у субъекта (`.q-tree__node--child`).
+4. Кнопка **«Готово»** (`button.bg-primary`) в модалке.
+5. Fallback: раскрытие федерального округа по `district` из кэша.
 
-Парсер: `scrape_region_tree_modal()`, выбор: `select_regions(names, region_specs)`.
+Парсер: `scrape_region_tree_modal()`, выбор: `select_regions()`.
 
 ## Задача (run_task)
 
@@ -31,7 +32,7 @@
 |----------|----------|
 | `activity_paths` | Модалка **«Вид деятельности»** → DFS expand предков → `.q-checkbox` на узле |
 | `regions` | `#location_tree_modal` → округ → чекбокс субъекта |
-| Выручка | `#select-accordion` «Финансовая отчетность» → `q-toggle` → От/До в `div.mb-4` (млн, затем рубли) |
+| Выручка | `#flush-collapse-5` → `div.mb-2` `q-toggle` → `div.mb-4` два input (От, До в **млн**) |
 | Применить | `#lsc #vue button.q-btn` «Применить» |
 | Статус | `q-toggle` «Только действующие» |
 
