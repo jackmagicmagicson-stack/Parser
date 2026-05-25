@@ -11,6 +11,9 @@ class ElidedItemDelegate(QStyledItemDelegate):
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
+        if opt.features & QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator:
+            super().paint(painter, option, index)
+            return
         text = index.data(Qt.ItemDataRole.DisplayRole) or ""
         if not text:
             super().paint(painter, option, index)

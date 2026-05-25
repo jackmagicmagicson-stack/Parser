@@ -301,9 +301,15 @@ class ActivityAccordion(QWidget):
             subgroups: dict[str, list[dict]] = defaultdict(list)
             direct_leaves: list[dict] = []
 
+            has_deeper = any(
+                r["category_code"] != top and r["category_code"].startswith(f"{top}/")
+                for r in group_rows
+            )
             for row in group_rows:
                 code = row["category_code"]
                 if code == top:
+                    if not has_deeper:
+                        direct_leaves.append(row)
                     continue
                 parts = code.split("/")
                 if len(parts) == 2:

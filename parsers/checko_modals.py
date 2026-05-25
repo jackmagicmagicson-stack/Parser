@@ -179,10 +179,9 @@ def scrape_activity_tree_modal(driver: WebDriver) -> list[dict]:
         close_filter_modal(driver)
         return []
 
-    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, sel.MAX_CATEGORY_DEPTH * 4)
-    _sleep(0.5)
-    driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, sel.MAX_CATEGORY_DEPTH * 2)
-    _sleep(0.3)
+    for rounds in (16, 12, 8):
+        driver.execute_script(_JS_EXPAND_ALL_ARROWS, tree, rounds)
+        _sleep(0.4)
 
     raw = driver.execute_script(_JS_COLLECT_TREE, tree, sel.MAX_CATEGORY_DEPTH) or []
     collected: dict[str, dict] = {}
