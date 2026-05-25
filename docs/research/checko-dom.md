@@ -43,12 +43,12 @@
 
 ## Результаты поиска (`/select`, блок `#top`)
 
-1. Счётчик: `#top .select-section div.text-secondary.mb-2` — «Компании с 1 по 25 из 51».
-2. Собрать ссылки `/company/` на текущей странице (до 25).
-3. Если `end < total` — клик **вперёд** в `ul.pagination` (`li.page-item` → `a.page-link` → `svg`), не `.q-pagination`.
-4. Повторять, пока не набран `limit` или `end >= total`.
+1. Счётчик: `#top .select-section div.text-secondary.mb-2` — «Компании с 1 по 25 из 852».
+2. **Фаза 1 (на странице списка):** собрать ссылки `/company/` → пагинация → снова ссылки (до `limit`).
+3. Пагинация: `ul.pagination` — сосед `li.page-item` после `.active`, номер страницы +1, или стрелка `svg` вперёд.
+4. **Фаза 2:** открыть карточки по собранным ссылкам (уход со списка только после сбора всех страниц).
 
-Парсер: `parsers/checko_results.py`, цикл в `CheckoParser._run_task_with_driver`.
+Парсер: `collect_result_links_up_to_limit()` → `_parse_company_page()` для каждой ссылки.
 
 ## Карточка компании
 

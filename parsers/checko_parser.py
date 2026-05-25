@@ -161,67 +161,48 @@ class CheckoParser(BaseParser):
         self._click_apply(driver)
         self._sleep()
 
+        max_pages = int(self._settings.get("MAX_PAGES", 100))
+        limit = params.limit
+
         try:
-            checko_results.wait_for_results_list(driver)
+            link_paths = checko_results.collect_result_links_up_to_limit(
+                driver,
+                limit,
+                progress=progress,
+                max_pages=max_pages,
+            )
         except TimeoutException:
             self._emit(progress, 100, "Ничего не найдено")
             return []
 
+        if not link_paths:
+            self._emit(progress, 100, "Ничего не найдено")
+            return []
+
+        self._emit(
+            progress,
+            20,
+            f"Найдено {len(link_paths)} компаний, загрузка карточек…",
+        )
+
         collected: list[CompanyRecord] = []
-        seen_paths: set[str] = set()
-        limit = params.limit
-        max_pages = int(self._settings.get("MAX_PAGES", 100))
-        page_num = 0
+        target = min(limit, len(link_paths))
 
-        while page_num < max_pages:
-            info = checko_results.read_results_range(driver)
-            if not info:
-                logger.warning("Results range text not found")
-                break
-
-            total_site = info["total"]
-            target = min(limit, total_site)
-            self._emit(
-                progress,
-                12 + int(5 * page_num),
-                f"Список: {info['start']}–{info['end']} из {total_site}…",
-            )
-
-            links = checko_results.collect_company_links(driver)
-            if not links and page_num == 0:
-                self._emit(progress, 100, "Ничего не найдено")
-                return []
-
-            for href in links:
-                if len(collected) >= target:
-                    break
-                if href in seen_paths:
-                    continue
-                seen_paths.add(href)
-                try:
-                    record = self._parse_company_page(driver, href, params)
-                    if record and record.company_name:
-                        collected.append(record)
-                        pct = 10 + int(80 * len(collected) / max(target, 1))
-                        self._emit(
-                            progress,
-                            min(pct, 95),
-                            f"Собрано {len(collected)} / {target}",
-                        )
-                except Exception as exc:
-                    logger.warning("Skip company %s: %s", href, exc)
-                self._sleep()
-
+        for href in link_paths:
             if len(collected) >= target:
                 break
-            if not checko_results.needs_another_page(info, len(collected), target):
-                break
-
-            if not checko_results.go_next_results_page(driver, info["end"]):
-                logger.info("No next results page (collected %d)", len(collected))
-                break
-
-            page_num += 1
+            try:
+                record = self._parse_company_page(driver, href, params)
+                if record and record.company_name:
+                    collected.append(record)
+                    pct = 20 + int(75 * len(collected) / max(target, 1))
+                    self._emit(
+                        progress,
+                        min(pct, 95),
+                        f"Собрано {len(collected)} / {target}",
+                    )
+            except Exception as exc:
+                logger.warning("Skip company %s: %s", href, exc)
             self._sleep()
 
         if len(params.regions) <= 1:

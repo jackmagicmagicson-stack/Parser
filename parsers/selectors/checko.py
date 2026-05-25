@@ -102,8 +102,15 @@ REVENUE_INPUT_SELECTOR = "input.q-field__native:not([readonly])"
 
 # Results (after «Применить» on /select)
 RESULTS_SECTION = "#top .select-section"
-RESULTS_COUNT = "#top .select-section div.text-secondary.mb-2"
-RESULTS_PAGINATION = "#top .select-section ul.pagination"
+RESULTS_COUNT = (
+    "#top .select-section div.text-secondary.mb-2, "
+    "#top div.text-secondary.mb-2"
+)
+RESULTS_PAGINATION = (
+    "#top .select-section ul.pagination, "
+    "#top ul.pagination, "
+    "ul.pagination.justify-content-center"
+)
 RESULTS_PAGE_SIZE = 25
 
 COMPANY_LINK_CSS = "a[href*='/company/']"

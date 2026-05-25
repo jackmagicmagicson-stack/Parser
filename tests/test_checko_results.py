@@ -32,6 +32,11 @@ class TestCheckoResults(unittest.TestCase):
             )
         )
 
+    def test_needs_another_page_large_total(self) -> None:
+        info = {"start": 1, "end": 25, "total": 852}
+        self.assertTrue(checko_results.needs_another_page(info, 25, 51))
+        self.assertFalse(checko_results.needs_another_page(info, 51, 51))
+
 
 if __name__ == "__main__":
     unittest.main()
