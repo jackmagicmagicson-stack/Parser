@@ -16,7 +16,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from config.settings import SETTINGS
 from parsers import checko_card, checko_modals
 from parsers.base_parser import BaseParser
-from parsers.company_text import REVENUE_RUBLES_PER_MLN, extract_okved
+from parsers.company_text import REVENUE_RUBLES_PER_MLN
 from parsers.models import CompanyRecord, TaskParams
 from parsers.selectors import checko as sel
 from parsers.webdriver_factory import create_chrome_driver
@@ -98,7 +98,7 @@ class CheckoParser(BaseParser):
                 break
             sub = TaskParams(
                 site=params.site,
-                category_paths=params.category_paths,
+                activity_paths=params.activity_paths,
                 regions=[region],
                 status=params.status,
                 okved_filter=params.okved_filter,
@@ -279,8 +279,8 @@ class CheckoParser(BaseParser):
         )
 
     def _fill_form(self, driver: WebDriver, params: TaskParams) -> None:
-        if params.category_paths:
-            checko_modals.select_category_paths(driver, params.category_paths)
+        if params.activity_paths:
+            checko_modals.select_category_paths(driver, params.activity_paths)
         if params.regions:
             checko_modals.select_regions(driver, params.regions)
         self._set_status(driver, params.status)
@@ -374,15 +374,16 @@ class CheckoParser(BaseParser):
         body = driver.find_element(By.TAG_NAME, "body").text
         name = checko_card.parse_company_name(driver)
         phones = checko_card.parse_phones(driver)
-        category = checko_card.parse_activities(body, params.category_paths)
+        category = checko_card.parse_activities(body, params.activity_paths)
         leaders = checko_card.parse_leaders(body)
+        activity_path = params.activity_paths[0] if params.activity_paths else ""
 
         return CompanyRecord(
             company_name=name,
-            okved=extract_okved(body),
             category=category,
             phones=phones,
             leaders=leaders,
+            activity_path=activity_path,
         )
 
     def _detect_captcha(self, driver: WebDriver) -> None:

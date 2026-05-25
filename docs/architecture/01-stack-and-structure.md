@@ -105,7 +105,7 @@ class BaseParser(ABC):
 @dataclass
 class TaskParams:
     site: str
-    category_paths: list[str]
+    activity_paths: list[str]  # виды деятельности из аккордеона
     regions: list[str]
     status: str
     okved_filter: str
@@ -116,7 +116,6 @@ class TaskParams:
 @dataclass
 class CompanyRecord:
     company_name: str
-    okved: str
     category: str
     phones: list[str]
     leaders: list[str]

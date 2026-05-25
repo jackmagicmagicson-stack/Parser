@@ -1,4 +1,4 @@
-"""OKVED category picker: 3-level accordion with multi-select checkboxes."""
+"""Activity type picker (вид деятельности): 3-level accordion with multi-select checkboxes."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ class _SubSection(QFrame):
         root.setSpacing(0)
 
         self._header = QToolButton()
-        self._header.setObjectName("CategoryAccordionSubHeader")
+        self._header.setObjectName("ActivityAccordionSubHeader")
         self._header.setText(f"▸ {title}")
         self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -136,7 +136,7 @@ class _TopSection(QFrame):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setObjectName("CategoryAccordionSection")
+        self.setObjectName("ActivityAccordionSection")
         self._expanded = False
         leaf_count = sum(len(v) for v in subgroups.values()) + len(direct_leaves)
         self._full_header = f"{section_no}. {title}  ({leaf_count})"
@@ -146,7 +146,7 @@ class _TopSection(QFrame):
         root.setSpacing(0)
 
         self._header = QToolButton()
-        self._header.setObjectName("CategoryAccordionHeader")
+        self._header.setObjectName("ActivityAccordionHeader")
         self._header.setText(self._full_header)
         self._header.setToolTip(title)
         self._header.setCheckable(True)
@@ -236,14 +236,14 @@ class _TopSection(QFrame):
             self.set_expanded(True)
 
 
-class CategoryAccordion(QWidget):
-    """Vertical accordion: section → subgroup → OKVED checkboxes (multi-select)."""
+class ActivityAccordion(QWidget):
+    """Vertical accordion: section → subgroup → activity checkboxes (multi-select)."""
 
     selection_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("CategoryAccordion")
+        self.setObjectName("ActivityAccordion")
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Expanding,
@@ -253,7 +253,7 @@ class CategoryAccordion(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
 
         self._scroll = QScrollArea()
-        self._scroll.setObjectName("CategoryAccordionScroll")
+        self._scroll.setObjectName("ActivityAccordionScroll")
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

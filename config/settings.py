@@ -20,6 +20,7 @@ DEFAULTS: dict[str, Any] = {
     "LOG_LEVEL": "INFO",
     "LOG_FILE": "logs/app.log",
     "CHROME_HEADLESS": False,
+    "MAX_REGIONS_PER_TASK": 20,
 }
 
 SITES: dict[str, str] = {

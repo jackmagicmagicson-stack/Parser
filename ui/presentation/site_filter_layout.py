@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.components.category_accordion import CategoryAccordion
+from ui.components.activity_accordion import ActivityAccordion
 from ui.components.filter_card import FilterCard
 from ui.components.revenue_field import RevenueField
 from ui.components.search_field import SearchField
@@ -128,7 +128,7 @@ def _add_filter_group(
 def build_site_filter_body(
     host: QWidget,
     *,
-    category_accordion: CategoryAccordion,
+    activity_accordion: ActivityAccordion,
     regions_list,
     category_search: QLineEdit | SearchField | None = None,
     categories_selected_label: QLabel | None = None,
@@ -190,14 +190,14 @@ def build_site_filter_body(
     reg_reset.setFlat(True)
 
     cat_card = FilterCard(
-        "Категории (ОКВЭД)",
+        "Вид деятельности",
         role="categories",
         header_accessory=category_search,
     )
     cat_card.setFixedHeight(row_h)
     cat_card.setMinimumWidth(int(SPACE_CARD_MIN_WIDTH_CATEGORIES))
-    category_accordion.setSizePolicy(data_grow)
-    cat_card.add_content_widget(category_accordion, stretch=1)
+    activity_accordion.setSizePolicy(data_grow)
+    cat_card.add_content_widget(activity_accordion, stretch=1)
     cat_card.add_footer_row(
         cat_selected,
         cat_reset,

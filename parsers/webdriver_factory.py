@@ -23,18 +23,3 @@ def create_chrome_driver(
     options.add_argument("--disable-blink-features=AutomationControlled")
     options.add_argument("--window-size=1280,900")
     return webdriver.Chrome(options=options)
-
-
-def smoke_test() -> None:
-    """Open about:blank and close — verifies Chrome + Selenium Manager."""
-    driver = create_chrome_driver()
-    try:
-        driver.get("about:blank")
-        assert driver.title is not None
-    finally:
-        driver.quit()
-
-
-if __name__ == "__main__":
-    smoke_test()
-    print("WebDriver smoke test passed.")

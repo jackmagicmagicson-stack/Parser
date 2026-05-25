@@ -9,13 +9,9 @@ from PySide6.QtWidgets import QMainWindow, QTabWidget, QStatusBar
 class MainWindow(QMainWindow):
     def __init__(self, category_db):
         super().__init__()
-        self.setWindowTitle("Parser — Checko / Kontur Compass")
-        self.tabs = QTabWidget()
+        self.setWindowTitle("Parser — Checko")
         self.checko_tab = CheckoTab(category_db)
-        self.kontur_tab = KonturTab(category_db)  # stub в MVP
-        self.tabs.addTab(self.checko_tab, "Checko")
-        self.tabs.addTab(self.kontur_tab, "Kontur Compass")
-        self.setCentralWidget(self.tabs)
+        self.setCentralWidget(self.checko_tab)
         self.setStatusBar(QStatusBar())
 ```
 
@@ -27,7 +23,7 @@ class MainWindow(QMainWindow):
 
 | Элемент | Widget | Привязка |
 |---------|--------|----------|
-| Категория | `QComboBox` | `category_code` + display `category_name` |
+| Вид деятельности | `ActivityAccordion` (3 уровня) | `activity_paths` из SQLite `categories` |
 | Регионы | `QListWidget` + `CheckState` или `ExtendedSelection` | `regions: list[str]` |
 | Статус | `QComboBox` | `действующее` / `недействующее` / `все` |
 | ОКВЭД (фильтр) | `QLineEdit` | CSV кодов для формы поиска |

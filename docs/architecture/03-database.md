@@ -171,4 +171,4 @@ def test_save_and_load(tmp_path):
 
 - `site` в БД совпадает с ключом вкладки / парсера
 - ComboBox хранит `category_code` в `itemData`, показывает `category_name`
-- `okved` и `category` в JSON результата — **из карточки компании**, не из фильтра задачи
+- `category` в JSON — текст **«Вид деятельности»** с карточки компании, не код из аккордеона

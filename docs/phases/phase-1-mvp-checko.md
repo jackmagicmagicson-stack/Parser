@@ -20,7 +20,7 @@
 
 ### 1.2 Парсер категорий и регионов
 
-- [x] `CheckoParser.fetch_filters()` — sidebar `#select-accordion` (3 уровня ОКВЭД, 2 уровня регионов)
+- [x] `CheckoParser.fetch_filters()` — модалки q-tree (виды деятельности, регионы)
 - [x] `CheckoParser.fetch_categories()` / `fetch_regions()`
 - [x] `CategoryDB.save_categories_for_site("checko", categories)`
 - [x] `CategoryDB.save_regions_for_site("checko", regions)`
@@ -28,7 +28,7 @@
 
 ### 1.3 GUI вкладка Checko
 
-- [x] `ui/widgets/checko_tab.py` + `site_filter_layout` — 3 карточки, `CategoryAccordion`, `RegionAccordion`
+- [x] `ui/widgets/checko_tab.py` + `site_filter_layout` — 3 карточки, `ActivityAccordion` («Вид деятельности»), `RegionAccordion`
 - [x] При старте — `load_categories_for_site("checko")`
 
 ### 1.4 Worker и сигналы

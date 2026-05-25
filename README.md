@@ -21,25 +21,16 @@ python main.py
 
 ## MVP — Checko
 
-- **Checko-only** desktop app (Kontur removed)
-- Sidebar-aligned filters: 3-level OKVED accordion, 2-level regions, financial reporting revenue
-- Multi-select categories; task clicks matching checkboxes on checko.ru
-- Company card: `#cn`, filtered «Вид деятельности», directors + founders
-- Background parsing via `ParseWorker`, JSON export, SQLite cache
+- **Checko-only** desktop app (без Kontur)
+- **Вид деятельности:** 3-уровневый `ActivityAccordion` + опциональное поле «Код ОКВЭД»
+- Регионы: 2-уровневый аккордеон, мультивыбор
+- Выручка в **млн руб.**, видимый Chrome (Selenium Manager)
+- JSON: `company_name`, `category`, `phones`, `leaders`
+- SQLite-кэш видов деятельности и регионов; фоновые задачи `ParseWorker`
 
-## Presentation (Track B)
+## Документация
 
-UI aligned to product reference mockup (presentation only; parsers unchanged):
-
-- **Shell:** light `#F0EEEA` frame, white cards, accent `#B21820`
-- **Header:** Parser·, Checko tab, curved line art
-- **Workspace:** 3-card panel, category search, «Выбрать все» in regions
-- **Actions:** outline «↻ Обновить категории», solid «Запустить задачу →»
-- **Status:** footer tab status + bar (ready message, DB row count, clock)
-
-See `docs/reference-alignment.md` for checklist.
-
-Phase 1 parsing logic unchanged (`ParseWorker`, `CheckoParser`, signals)
+См. [`docs/README.md`](docs/README.md) — индекс, MVP, архитектура, DOM-разведка.
 
 ## Phase 0
 

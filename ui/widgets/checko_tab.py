@@ -24,7 +24,7 @@ from db.category_db import CategoryDB
 from export.json_exporter import save_companies
 from parsers.checko_parser import CheckoParser
 from parsers.models import TaskParams
-from ui.components.category_accordion import CategoryAccordion
+from ui.components.activity_accordion import ActivityAccordion
 from ui.components.region_accordion import RegionAccordion
 from ui.components.revenue_field import RevenueField
 from ui.components.search_field import SearchField
@@ -42,7 +42,7 @@ class CheckoTab(QWidget):
         self._parser = CheckoParser()
         self._busy = False
 
-        self.category_accordion = CategoryAccordion()
+        self.activity_accordion = ActivityAccordion()
         self.region_accordion = RegionAccordion()
         self.category_search = SearchField()
         self.categories_selected_label = QLabel("Выбрано: —")
@@ -75,7 +75,7 @@ class CheckoTab(QWidget):
 
         build_site_filter_layout(
             self,
-            category_accordion=self.category_accordion,
+            activity_accordion=self.activity_accordion,
             regions_list=self.region_accordion,
             category_search=self.category_search,
             categories_selected_label=self.categories_selected_label,
@@ -96,14 +96,14 @@ class CheckoTab(QWidget):
     def _wire_signals(self) -> None:
         self.btn_refresh.clicked.connect(self._on_refresh_categories)
         self.btn_run.clicked.connect(self._on_run_task)
-        self.category_accordion.selection_changed.connect(self._update_category_selection_label)
+        self.activity_accordion.selection_changed.connect(self._update_activity_selection_label)
         self.region_accordion.selection_changed.connect(self._update_region_selection_label)
-        self.category_search.textChanged.connect(self.category_accordion.filter)
-        self.categories_reset_btn.clicked.connect(self._reset_categories)
+        self.category_search.textChanged.connect(self.activity_accordion.filter)
+        self.categories_reset_btn.clicked.connect(self._reset_activities)
         self.regions_reset_btn.clicked.connect(self._reset_regions)
 
-    def _update_category_selection_label(self) -> None:
-        paths = self.category_accordion.collect_checked_paths()
+    def _update_activity_selection_label(self) -> None:
+        paths = self.activity_accordion.collect_checked_paths()
         self.categories_selected_label.setText(format_category_selection_paths(paths))
 
     def _update_region_selection_label(self) -> None:
@@ -116,10 +116,10 @@ class CheckoTab(QWidget):
             shown += f" (+{len(names) - 8})"
         self.regions_selected_label.setText(f"Выбрано: {shown}")
 
-    def _reset_categories(self) -> None:
-        self.category_accordion.reset()
+    def _reset_activities(self) -> None:
+        self.activity_accordion.reset()
         self.category_search.clear()
-        self._update_category_selection_label()
+        self._update_activity_selection_label()
 
     def _reset_regions(self) -> None:
         self.region_accordion.reset()
@@ -129,13 +129,15 @@ class CheckoTab(QWidget):
         """Load categories and regions from SQLite."""
         categories = self._db.load_categories_for_site("checko")
         regions = self._db.load_regions_for_site("checko")
-        self.category_accordion.load_categories(categories)
+        self.activity_accordion.load_categories(categories)
         self.region_accordion.load_regions(regions)
-        self._update_category_selection_label()
+        self._update_activity_selection_label()
         self._update_region_selection_label()
 
         if not categories:
-            self.status_label.setText("Категории не загружены. Нажмите «Обновить категории».")
+            self.status_label.setText(
+                "Виды деятельности не загружены. Нажмите «Обновить категории»."
+            )
         else:
             self.status_label.setText("Готово")
 
@@ -167,22 +169,26 @@ class CheckoTab(QWidget):
             self._db.save_categories_for_site("checko", categories)
         if regions:
             save_rows = [
-                {k: v for k, v in r.items() if k in ("region_code", "region_name")}
+                {
+                    k: v
+                    for k, v in r.items()
+                    if k in ("region_code", "region_name", "district")
+                }
                 for r in regions
             ]
             self._db.save_regions_for_site("checko", save_rows)
         self.load_filters()
         self.progress_bar.setValue(100)
         self.status_label.setText(
-            f"Загружено: {len(categories)} категорий, {len(regions)} регионов"
+            f"Загружено: {len(categories)} видов деятельности, {len(regions)} регионов"
         )
 
     def _on_run_task(self) -> None:
         if self._busy:
             return
 
-        category_paths = self.category_accordion.collect_checked_paths()
-        if not category_paths:
+        activity_paths = self.activity_accordion.collect_checked_paths()
+        if not activity_paths:
             QMessageBox.warning(self, "Проверка", "Выберите хотя бы один вид деятельности.")
             return
 
@@ -191,11 +197,13 @@ class CheckoTab(QWidget):
             QMessageBox.warning(self, "Проверка", "Выберите хотя бы один регион.")
             return
 
-        if not self.category_accordion.has_sections():
-            QMessageBox.warning(self, "Проверка", "Обновите категории перед запуском задачи.")
+        if not self.activity_accordion.has_sections():
+            QMessageBox.warning(
+                self, "Проверка", "Обновите виды деятельности перед запуском задачи."
+            )
             return
 
-        params = self._collect_params(category_paths, regions)
+        params = self._collect_params(activity_paths, regions)
         self._set_busy(True)
         self.status_label.setText("Запуск задачи…")
 
@@ -205,13 +213,13 @@ class CheckoTab(QWidget):
         worker.signals.error.connect(self._on_error)
         QThreadPool.globalInstance().start(worker)
 
-    def _collect_params(self, category_paths: list[str], regions: list[str]) -> TaskParams:
+    def _collect_params(self, activity_paths: list[str], regions: list[str]) -> TaskParams:
         status = self.status_combo.currentText()
         if status == "все":
             status = ""
         return TaskParams(
             site="checko",
-            category_paths=category_paths,
+            activity_paths=activity_paths,
             regions=regions,
             status=status,
             okved_filter=self.okved_edit.text().strip(),

@@ -1,4 +1,4 @@
-"""SQLite storage for cached categories and regions."""
+"""SQLite storage for cached activity types (categories) and regions."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS regions (
     site TEXT NOT NULL,
     region_code TEXT NOT NULL,
     region_name TEXT NOT NULL,
+    district TEXT,
     last_updated TEXT NOT NULL,
     UNIQUE(site, region_code)
 );
@@ -66,11 +67,11 @@ class CategoryDB:
             conn.commit()
 
     def load_categories_for_site(self, site: str) -> list[dict]:
-        """Load categories for a site."""
+        """Load activity types (вид деятельности) for a site."""
         return self._load_for_site("categories", site)
 
     def save_categories_for_site(self, site: str, categories: list[dict]) -> None:
-        """Upsert categories for a site."""
+        """Upsert activity types for a site."""
         self._save_for_site("categories", site, categories)
 
     def load_regions_for_site(self, site: str) -> list[dict]:
@@ -104,16 +105,36 @@ class CategoryDB:
 
         with self._connect() as conn:
             for item in items:
-                conn.execute(
-                    f"""
-                    INSERT INTO {table} (site, {code_key}, {name_key}, last_updated)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(site, {code_key}) DO UPDATE SET
-                        {name_key} = excluded.{name_key},
-                        last_updated = excluded.last_updated
-                    """,
-                    (site, item[code_key], item[name_key], now),
-                )
+                if kind == "regions":
+                    conn.execute(
+                        f"""
+                        INSERT INTO {table}
+                            (site, {code_key}, {name_key}, district, last_updated)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(site, {code_key}) DO UPDATE SET
+                            {name_key} = excluded.{name_key},
+                            district = excluded.district,
+                            last_updated = excluded.last_updated
+                        """,
+                        (
+                            site,
+                            item[code_key],
+                            item[name_key],
+                            item.get("district", ""),
+                            now,
+                        ),
+                    )
+                else:
+                    conn.execute(
+                        f"""
+                        INSERT INTO {table} (site, {code_key}, {name_key}, last_updated)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(site, {code_key}) DO UPDATE SET
+                            {name_key} = excluded.{name_key},
+                            last_updated = excluded.last_updated
+                        """,
+                        (site, item[code_key], item[name_key], now),
+                    )
             codes = {item[code_key] for item in items}
             if codes:
                 placeholders = ",".join("?" * len(codes))
@@ -131,7 +152,7 @@ class CategoryDB:
         logger.info("Saved %d %s for site=%s", len(items), kind, site)
 
     def count_cache_rows(self, site: str) -> int:
-        """Total cached categories + regions rows (for status bar display)."""
+        """Total cached categories + regions rows."""
         with self._connect() as conn:
             total = 0
             for meta in _CACHE_TABLES.values():

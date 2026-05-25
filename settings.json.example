@@ -11,5 +11,6 @@
   "REVENUE_UNIT": "mln",
   "LOG_LEVEL": "INFO",
   "LOG_FILE": "logs/app.log",
-  "CHROME_HEADLESS": false
+  "CHROME_HEADLESS": false,
+  "MAX_REGIONS_PER_TASK": 20
 }
