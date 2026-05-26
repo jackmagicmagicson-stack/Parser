@@ -5,6 +5,9 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QWidget
 
+from ui.resources import load_icon
+from ui.theme.tokens import TEXT_SUBTLE
+
 
 class SearchField(QWidget):
     """Compact search row: icon + line edit."""
@@ -23,10 +26,13 @@ class SearchField(QWidget):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
 
-        self._icon = QLabel("⌕")
+        self._icon = QLabel()
         self._icon.setObjectName("SearchIcon")
         self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._icon.setFixedWidth(28)
+        search_pm = load_icon("search.svg", size=14, color=TEXT_SUBTLE)
+        if not search_pm.isNull():
+            self._icon.setPixmap(search_pm.pixmap(14, 14))
 
         self.line_edit = QLineEdit()
         self.line_edit.setObjectName("CardSearchField")

@@ -1,0 +1,376 @@
+/* Parser desktop theme — tokens substituted by ui.theme.loader */
+
+QWidget#AppShell {
+    background-color: %SHELL_BG%;
+}
+
+QWidget#AppHeader {
+    background: transparent;
+}
+
+QLabel#AppTitle {
+    font-family: %FONT_DISPLAY%;
+    font-size: 28px;
+    font-weight: 700;
+    color: %TEXT_PRIMARY%;
+}
+
+QLabel#AppTitleAccent {
+    color: %ACCENT%;
+}
+
+QLabel#AppSubtitle {
+    font-family: %FONT_UI%;
+    font-size: 12px;
+    color: %TEXT_MUTED%;
+    line-height: 1.35;
+}
+
+/* Site tabs */
+QWidget#SiteTabBar {
+    background: transparent;
+}
+
+QPushButton#SiteTab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 4px 10px 4px;
+    margin-right: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: %TEXT_MUTED%;
+}
+
+QPushButton#SiteTab:checked {
+    color: %TEXT_PRIMARY%;
+    border-bottom: 2px solid %ACCENT%;
+}
+
+QPushButton#SiteTab:disabled {
+    color: %TEXT_SUBTLE%;
+}
+
+/* Filter cards */
+QFrame#FilterCardCategories,
+QFrame#FilterCardRegions,
+QFrame#FilterCardFilters,
+QFrame#FilterCard {
+    background-color: %CARD_BG%;
+    border: 1px solid %BORDER%;
+    border-radius: %RADIUS_MD%px;
+}
+
+QLabel#CardTitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: %TEXT_PRIMARY%;
+}
+
+QLabel#CardSelectionStatus {
+    font-size: 12px;
+    color: %TEXT_MUTED%;
+}
+
+QLabel#CardSelectionStatus strong,
+QLabel#CardSelectionStatus {
+    color: %TEXT_MUTED%;
+}
+
+QLabel#CardSelectionCount {
+    color: %ACCENT%;
+    font-weight: 600;
+}
+
+QPushButton#CardResetButton {
+    color: %TEXT_MUTED%;
+    font-size: 12px;
+    border: none;
+    background: transparent;
+    padding: 0 4px;
+}
+
+QPushButton#CardResetButton:hover {
+    color: %TEXT_SECONDARY%;
+}
+
+/* Search */
+QWidget#SearchField {
+    background: %SURFACE_INSET%;
+    border: 1px solid %BORDER%;
+    border-radius: 8px;
+}
+
+QLabel#SearchIcon {
+    color: %TEXT_SUBTLE%;
+    font-size: 14px;
+    background: transparent;
+}
+
+QLineEdit#CardSearchField {
+    background: transparent;
+    border: none;
+    padding: 6px 8px 6px 0;
+    color: %TEXT_PRIMARY%;
+    font-size: 12px;
+}
+
+QLineEdit#CardSearchField::placeholder {
+    color: %TEXT_SUBTLE%;
+}
+
+/* Lists & accordions */
+QScrollArea#ActivityAccordionScroll,
+QScrollArea#RegionFlatListScroll {
+    background: transparent;
+    border: none;
+}
+
+QWidget#ActivityAccordion,
+QWidget#RegionFlatList {
+    background: transparent;
+}
+
+QListWidget#StyledList {
+    background: %SURFACE_DATA%;
+    border: 1px solid %BORDER%;
+    border-radius: 8px;
+    padding: 4px;
+    outline: none;
+}
+
+QListWidget#StyledList::item {
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+QListWidget#StyledList::item:hover {
+    background: %SURFACE_HOVER%;
+}
+
+QToolButton#ActivityAccordionHeader,
+QToolButton#ActivityAccordionSubHeader,
+QToolButton#CategoryAccordionHeader {
+    background: transparent;
+    border: none;
+    text-align: left;
+    padding: 6px 4px;
+    color: %TEXT_PRIMARY%;
+    font-size: 13px;
+}
+
+QToolButton#ActivityAccordionHeader:hover,
+QToolButton#ActivityAccordionSubHeader:hover {
+    background: %SURFACE_HOVER%;
+    border-radius: 6px;
+}
+
+QToolButton#ActivityAccordionHeader:checked {
+    background: %SURFACE_SELECTED%;
+}
+
+QFrame#ActivityAccordionSection {
+    background: transparent;
+}
+
+QCheckBox {
+    spacing: 8px;
+    color: %TEXT_PRIMARY%;
+    font-size: 13px;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid %BORDER_STRONG%;
+    background: %SURFACE_BG%;
+}
+
+QCheckBox::indicator:hover {
+    border-color: %ACCENT%;
+}
+
+QCheckBox::indicator:checked {
+    background: %ACCENT%;
+    border-color: %ACCENT%;
+    image: none;
+}
+
+QCheckBox#SelectAllCheck {
+    font-weight: 600;
+}
+
+/* Form fields */
+QLabel#FieldLabelSection,
+QLabel#FieldLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: %TEXT_SECONDARY%;
+}
+
+QLabel#FieldHint {
+    font-size: 11px;
+    color: %TEXT_SUBTLE%;
+    margin-top: 2px;
+}
+
+QComboBox#StyledField,
+QLineEdit#StyledField,
+QSpinBox#StyledField,
+QDoubleSpinBox#StyledField,
+QDoubleSpinBox#RevenueSpinInput {
+    background: %SURFACE_BG%;
+    border: 1px solid %BORDER_INPUT%;
+    border-radius: 8px;
+    padding: 4px 10px;
+    color: %TEXT_PRIMARY%;
+    min-height: 28px;
+}
+
+QComboBox#StyledField:focus,
+QLineEdit#StyledField:focus,
+QSpinBox#StyledField:focus,
+QDoubleSpinBox#RevenueSpinInput:focus {
+    border-color: %BORDER_FOCUS%;
+}
+
+QComboBox#StyledField::drop-down {
+    border: none;
+    width: 24px;
+}
+
+QWidget#RevenueField {
+    background: %SURFACE_BG%;
+    border: 1px solid %BORDER_INPUT%;
+    border-radius: 8px;
+}
+
+QDoubleSpinBox#RevenueSpinInput {
+    border: none;
+    background: transparent;
+}
+
+QPushButton#RevenueStepUp,
+QPushButton#RevenueStepDown {
+    background: %SURFACE_SPIN_BTN%;
+    color: %ACCENT%;
+    border: none;
+    font-size: 8px;
+    max-width: 28px;
+}
+
+QPushButton#RevenueStepUp {
+    border-bottom: 1px solid %BORDER%;
+}
+
+/* Action buttons */
+QPushButton#SecondaryButton {
+    background: %SURFACE_BG%;
+    color: %ACCENT%;
+    border: 1.5px solid %ACCENT%;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton#SecondaryButton:hover {
+    background: %SURFACE_SELECTED%;
+}
+
+QPushButton#SecondaryButton:disabled {
+    color: %TEXT_SUBTLE%;
+    border-color: %BORDER%;
+}
+
+QPushButton#PrimaryButton {
+    background: %ACCENT%;
+    color: %TEXT_ON_ACCENT%;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton#PrimaryButton:hover {
+    background: %ACCENT_DEEP_HOVER%;
+}
+
+QPushButton#PrimaryButton:pressed {
+    background: %ACCENT_DEEP_PRESSED%;
+}
+
+QPushButton#PrimaryButton:disabled {
+    background: %BORDER_STRONG%;
+    color: %TEXT_SUBTLE%;
+}
+
+QProgressBar#TabProgress {
+    border: none;
+    border-radius: 4px;
+    background: %SURFACE_INSET%;
+    max-height: 6px;
+    text-align: center;
+}
+
+QProgressBar#TabProgress::chunk {
+    background: %ACCENT%;
+    border-radius: 4px;
+}
+
+/* Status bar */
+QStatusBar {
+    background: %SURFACE_BG%;
+    border-top: 1px solid %BORDER%;
+    color: %TEXT_MUTED%;
+    font-size: 12px;
+}
+
+QLabel#StatusDot {
+    min-width: 8px;
+    max-width: 8px;
+    min-height: 8px;
+    max-height: 8px;
+    border-radius: 4px;
+    background: %STATE_SUCCESS%;
+}
+
+QLabel#StatusMessage {
+    color: %TEXT_SECONDARY%;
+    font-size: 12px;
+}
+
+QLabel#StatusDbCount {
+    color: %TEXT_MUTED%;
+    font-size: 12px;
+}
+
+QLabel#StatusClock {
+    color: %TEXT_MUTED%;
+    font-size: 12px;
+    min-width: 40px;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background: %BORDER_STRONG%;
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar:horizontal {
+    height: 0;
+}

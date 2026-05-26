@@ -96,12 +96,12 @@ class _SubSection(QFrame):
         super().__init__(parent)
         self._expanded = False
         root = QVBoxLayout(self)
-        root.setContentsMargins(8, 0, 0, 0)
+        root.setContentsMargins(12, 0, 0, 4)
         root.setSpacing(0)
 
         self._header = QToolButton()
         self._header.setObjectName("ActivityAccordionSubHeader")
-        self._header.setText(f"▸ {title}")
+        self._header.setText(f"  ▸  {title}")
         self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._header.clicked.connect(self._toggle)
@@ -168,7 +168,7 @@ class _TopSection(QFrame):
         self.setObjectName("ActivityAccordionSection")
         self._expanded = False
         leaf_count = sum(len(v) for v in subgroups.values()) + len(direct_leaves)
-        self._full_header = f"{section_no}. {title}  ({leaf_count})"
+        self._full_header = f"  ▸  {title}  ({leaf_count})"
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -229,6 +229,13 @@ class _TopSection(QFrame):
         self._expanded = expanded
         self._header.setChecked(expanded)
         self._body.setVisible(expanded)
+        prefix = "  ▾  " if expanded else "  ▸  "
+        tail = self._full_header
+        if tail.startswith("  ▸  "):
+            tail = tail[5:]
+        elif tail.startswith("  ▾  "):
+            tail = tail[5:]
+        self._header.setText(prefix + tail)
 
     def is_expanded(self) -> bool:
         return self._expanded

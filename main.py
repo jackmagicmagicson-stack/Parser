@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 from config.settings import SETTINGS, ensure_app_dirs
 from db.category_db import CategoryDB
 from ui.main_window import MainWindow
+from ui.theme.loader import apply_app_theme
 
 
 def setup_logging() -> None:
@@ -36,6 +37,7 @@ def main() -> int:
     db.init_schema()
 
     app = QApplication(sys.argv)
+    apply_app_theme(app)
     window = MainWindow(db)
     window.show()
     return app.exec()

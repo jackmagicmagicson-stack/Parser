@@ -28,7 +28,7 @@
 
 ### 1.3 GUI вкладка Checko
 
-- [x] `ui/widgets/checko_tab.py` + `site_filter_layout` — 3 карточки, `ActivityAccordion` («Вид деятельности»), `RegionAccordion`
+- [x] `ui/widgets/checko_tab.py` + `site_filter_layout` — 3 карточки, `ActivityAccordion` («Категории (ОКВЭД)»), `RegionFlatList`
 - [x] При старте — `load_categories_for_site("checko")`
 
 ### 1.4 Worker и сигналы

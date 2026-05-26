@@ -30,6 +30,7 @@ class FilterCard(QFrame):
         title: str,
         *,
         role: str = "",
+        show_title: bool = True,
         header_accessory: QWidget | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -45,7 +46,7 @@ class FilterCard(QFrame):
             root.setSpacing(int(SPACE_CARD_INNER_DATA))
             self.setSizePolicy(
                 QSizePolicy.Policy.Preferred,
-                QSizePolicy.Policy.Fixed,
+                QSizePolicy.Policy.Expanding,
             )
         else:
             pad = int(SPACE_CARD_PAD_FILTERS)
@@ -63,20 +64,23 @@ class FilterCard(QFrame):
             QSizePolicy.Policy.Fixed,
         )
 
-        if header_accessory is not None:
-            header_row = QHBoxLayout()
-            header_row.setContentsMargins(0, 0, 0, 0)
-            header_row.setSpacing(10)
-            header_row.addWidget(self._title_label)
-            header_row.addStretch(1)
-            header_accessory.setSizePolicy(
-                QSizePolicy.Policy.Expanding,
-                QSizePolicy.Policy.Fixed,
-            )
-            header_row.addWidget(header_accessory, stretch=1)
-            root.addLayout(header_row)
-        else:
-            root.addWidget(self._title_label)
+        if show_title and title:
+            if header_accessory is not None:
+                header_row = QHBoxLayout()
+                header_row.setContentsMargins(0, 0, 0, 0)
+                header_row.setSpacing(10)
+                header_row.addWidget(self._title_label)
+                header_row.addStretch(1)
+                header_accessory.setSizePolicy(
+                    QSizePolicy.Policy.Expanding,
+                    QSizePolicy.Policy.Fixed,
+                )
+                header_row.addWidget(header_accessory, stretch=1)
+                root.addLayout(header_row)
+            else:
+                root.addWidget(self._title_label)
+        elif header_accessory is not None:
+            root.addWidget(header_accessory)
 
         self.content_layout = QVBoxLayout()
         self.content_layout.setContentsMargins(0, 0, 0, 0)

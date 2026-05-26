@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Редизайн GUI по референс-макету: `AppShell` (шапка «Parser.», вкладки Checko/Rusprofile), глобальная тема `ui/theme/app.qss`, кастомный `AppStatusBar` (готовность, счётчик кэша БД, часы).
+- `RegionFlatList` — плоский список регионов с «Выбрать все»; SVG-иконки в `resources/icons/`.
+
 ### Fixed
 
 - JSON-отчёт: `category` — виды деятельности из задания; ЛПР и телефоны с карточки (`#cn`, директор/учредитель, `#contacts`); поле `address`.
@@ -26,6 +31,6 @@
 
 - Параллельный пул карточек: `CARD_PARSER_WORKERS` / `CARD_PARSER_WORKERS_MAX`, модуль `parsers/card_pool.py`, лог CAPTCHA по URL.
 - Greenfield Checko-only desktop app: PySide6 GUI, Selenium parser, SQLite cache.
-- `ActivityAccordion` for «Вид деятельности» (3 levels), `RegionAccordion`, optional OKVED filter field.
+- `ActivityAccordion` for «Вид деятельности» (3 levels), optional OKVED filter field.
 - JSON export with four fields: `company_name`, `category`, `phones`, `leaders`.
 - Unit tests for database, JSON export, category paths, company text parsing.
