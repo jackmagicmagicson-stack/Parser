@@ -45,14 +45,17 @@ python main.py
 
 ## MVP — Checko
 
-- **Checko-only** desktop app (без Kontur)
-- **Вид деятельности:** 3-уровневый `ActivityAccordion` + опциональное поле «Код ОКВЭД»
-- **Обновить категории:** ~1–2 мин (Chrome откроет модалку и пройдёт по кодам 01–99); в статусе должно быть **сотни+** видов, не ~22
-- Регионы: 2-уровневый аккордеон, мультивыбор
+- **Checko-only** desktop app (PySide6, вкладка Checko)
+- **GUI:** три карточки (категории ОКВЭД, регионы, фильтры), шапка «Parser.», статус-бар
+- **Категории:** 3-уровневый `ActivityAccordion`, поиск, мультивыбор путей ОКВЭД
+- **Регионы:** плоский список `RegionFlatList`, «Выбрать все», поиск
+- **Обновить категории:** ~1–2 мин (Chrome, модалка видов деятельности); в кэше должно быть **сотни+** кодов
 - Выручка в **млн руб.**, видимый Chrome (Selenium Manager)
 - Параллельная загрузка карточек: `CARD_PARSER_WORKERS` в `settings.json` (по умолчанию 2, макс. `CARD_PARSER_WORKERS_MAX`)
 - JSON: `company_name`, `category`, `leaders`, `phones`, `address`
 - SQLite-кэш видов деятельности и регионов; фоновые задачи `ParseWorker`
+
+См. [`CHANGELOG.md`](CHANGELOG.md) — версия **0.2.0** (редизайн UI).
 
 ## Документация
 
@@ -83,6 +86,17 @@ docs/       specification and architecture
 
 Full documentation: [docs/README.md](docs/README.md)
 
-## Git
+## Git / GitHub
 
-Local repository only. Do not commit `data/`, `logs/`, `output/`, or `settings.json`.
+Не коммитьте: `data/`, `logs/`, `output/`, `settings.json`, `.env`, ключи.
+
+Публикация на GitHub (после создания репозитория):
+
+```bash
+git remote add origin git@github.com:YOUR_ORG/Parser.git
+git push -u origin main
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Перед push проверьте: `git status` чистый, секретов в истории нет, `settings.json` только локально (`settings.json.example` в репозитории).
