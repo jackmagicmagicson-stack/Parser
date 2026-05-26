@@ -4,7 +4,11 @@
 
 ### Added
 
-- Редизайн GUI по референс-макету: `AppShell` (шапка «Parser.», вкладки Checko/Rusprofile), глобальная тема `ui/theme/app.qss`, кастомный `AppStatusBar` (готовность, счётчик кэша БД, часы).
+- Редизайн GUI по референс-макету: `AppShell` (шапка «Parser.», вкладка Checko), глобальная тема `ui/theme/app.qss`, кастомный `AppStatusBar` (готовность, счётчик кэша БД, часы).
+
+### Changed
+
+- Шапка: убраны подзаголовки и вкладка Rusprofile; заголовок «Parser.» увеличен (42px) и выровнен по референсу.
 - `RegionFlatList` — плоский список регионов с «Выбрать все»; SVG-иконки в `resources/icons/`.
 
 ### Fixed

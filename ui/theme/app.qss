@@ -10,20 +10,18 @@ QWidget#AppHeader {
 
 QLabel#AppTitle {
     font-family: %FONT_DISPLAY%;
-    font-size: 28px;
+    font-size: %FONT_SIZE_APP_TITLE%px;
     font-weight: 700;
     color: %TEXT_PRIMARY%;
+    letter-spacing: -0.5px;
 }
 
 QLabel#AppTitleAccent {
+    font-family: %FONT_DISPLAY%;
+    font-size: %FONT_SIZE_APP_TITLE%px;
+    font-weight: 700;
     color: %ACCENT%;
-}
-
-QLabel#AppSubtitle {
-    font-family: %FONT_UI%;
-    font-size: 12px;
-    color: %TEXT_MUTED%;
-    line-height: 1.35;
+    letter-spacing: -0.5px;
 }
 
 /* Site tabs */

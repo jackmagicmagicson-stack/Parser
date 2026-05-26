@@ -5,15 +5,13 @@
 ```text
 MainWindow
 ├── AppShell (central)
-│   ├── AppHeader — «Parser.», подзаголовок, SiteTabBar, LineArtWidget
+│   ├── AppHeader — «Parser.» (крупный заголовок), вкладка Checko, LineArtWidget
 │   └── CheckoTab — три карточки + кнопки действий
 └── AppStatusBar — готовность, счётчик кэша БД, часы
 ```
 
 - Тема: [`ui/theme/app.qss`](../../ui/theme/app.qss) + [`ui/theme/loader.py`](../../ui/theme/loader.py), вызов `apply_app_theme(app)` в [`main.py`](../../main.py).
 - Иконки: [`resources/icons/`](../../resources/icons/), загрузка через [`ui/resources.py`](../../ui/resources.py).
-- Вкладка **Rusprofile** в шапке отображается с замком и disabled (Phase 2).
-
 ---
 
 ## Вкладка Checko
