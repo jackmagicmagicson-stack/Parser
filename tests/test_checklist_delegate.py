@@ -48,6 +48,24 @@ class ChecklistDelegateTests(unittest.TestCase):
         self.assertTrue(delegate.editorEvent(event, model, option, index))
         self.assertEqual(item.checkState(), Qt.CheckState.Checked)
 
+    def test_paint_checked_does_not_raise(self) -> None:
+        from PySide6.QtGui import QPainter, QPixmap
+
+        model = QStandardItemModel()
+        item = QStandardItem("Тест")
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
+        item.setCheckState(Qt.CheckState.Checked)
+        model.appendRow(item)
+
+        pixmap = QPixmap(220, 30)
+        pixmap.fill(Qt.GlobalColor.white)
+        painter = QPainter(pixmap)
+        delegate = ChecklistItemDelegate()
+        option = QStyleOptionViewItem()
+        option.rect = pixmap.rect()
+        delegate.paint(painter, option, model.index(0, 0))
+        painter.end()
+
 
 if __name__ == "__main__":
     unittest.main()

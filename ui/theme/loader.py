@@ -9,6 +9,9 @@ from PySide6.QtWidgets import QApplication
 from ui.theme import tokens as t
 
 _QSS_PATH = Path(__file__).resolve().parent / "app.qss"
+_CHECKMARK_ICON = (
+    Path(__file__).resolve().parent.parent.parent / "resources/icons/checkmark.svg"
+)
 
 _TOKEN_MAP = {
     "SHELL_BG": t.SHELL_BG,
@@ -41,6 +44,7 @@ _TOKEN_MAP = {
     "FONT_UI": t.FONT_UI,
     "FONT_DISPLAY": t.FONT_DISPLAY,
     "FONT_SIZE_APP_TITLE": t.FONT_SIZE_APP_TITLE,
+    "CHECKMARK_ICON": _CHECKMARK_ICON.as_posix(),
 }
 
 

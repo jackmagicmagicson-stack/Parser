@@ -191,7 +191,7 @@ QCheckBox::indicator:hover {
 QCheckBox::indicator:checked {
     background: %ACCENT%;
     border-color: %ACCENT%;
-    image: none;
+    image: url(%CHECKMARK_ICON%);
 }
 
 QCheckBox#SelectAllCheck {
