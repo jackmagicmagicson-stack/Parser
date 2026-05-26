@@ -5,21 +5,21 @@
 ```text
 MainWindow
 ├── AppShell (central)
-│   ├── AppHeader — «Parser.» (крупный заголовок), вкладка Checko, LineArtWidget
+│   ├── AppHeader — «Parser.» (крупный заголовок), вкладка Checko, `LineArtWidget` (`resources/art/header-lines.svg`, fallback — QPainter)
 │   └── CheckoTab — три карточки + кнопки действий
 └── AppStatusBar — готовность, счётчик кэша БД, часы
 ```
 
 - Тема: [`ui/theme/app.qss`](../../ui/theme/app.qss) + [`ui/theme/loader.py`](../../ui/theme/loader.py), вызов `apply_app_theme(app)` в [`main.py`](../../main.py).
-- Иконки: [`resources/icons/`](../../resources/icons/), загрузка через [`ui/resources.py`](../../ui/resources.py).
+- Иконки и арт: [`resources/icons/`](../../resources/icons/), [`resources/art/header-lines.svg`](../../resources/art/header-lines.svg); загрузка через [`ui/resources.py`](../../ui/resources.py).
 ---
 
 ## Вкладка Checko
 
 | Элемент | Widget | Привязка |
 |---------|--------|----------|
-| Категории (ОКВЭД) | `ActivityAccordion` (3 уровня, `ChecklistItemDelegate`) | `activity_paths` из SQLite `categories`; поиск подсвечивает совпадения |
-| Регионы | `RegionFlatList` (`QListView` + «Выбрать все» над скроллом) | `regions: list[str]` |
+| Категории (ОКВЭД) | `ActivityAccordion` (3 уровня, `ChecklistItemDelegate`; пустое состояние до загрузки) | `activity_paths` из SQLite `categories`; поиск в шапке карточки |
+| Регионы | `RegionFlatList` (`QListView` + «Выбрать все» над скроллом) | `regions: list[str]`; поиск в шапке карточки (`apply_filter`) |
 | Статус | `QComboBox` | `Действующее` / `Недействующее` / `Все` |
 | Выручка от/до | `RevenueField` | `revenue_min_mln` / `revenue_max_mln` |
 | Количество | `QSpinBox` (1 … 10000) | `limit` |

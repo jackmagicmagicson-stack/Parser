@@ -9,11 +9,12 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QFrame,
+    QHBoxLayout,
+    QLabel,
     QListWidget,
     QListWidgetItem,
     QScrollArea,
     QSizePolicy,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -21,8 +22,6 @@ from PySide6.QtWidgets import (
 from ui.components.checklist_delegate import ChecklistItemDelegate
 
 _OKVED_LEAF = re.compile(r"^\d{2}\.\d")
-_CHEVRON_COLLAPSED = "  ▸  "
-_CHEVRON_EXPANDED = "  ▾  "
 
 
 def _activity_path_level(code: str) -> int:
@@ -50,21 +49,74 @@ def _activity_subgroup_key(code: str, top: str) -> str:
     return code
 
 
-def _section_display(top: str, title: str, leaf_count: int) -> str:
-    """Reference-style: «B  Добыча полезных ископаемых  (12)»."""
+def _section_parts(top: str, title: str, leaf_count: int) -> tuple[str, str, str]:
+    """Letter, name, count label for reference-style header."""
     parts = title.split(None, 1)
     if len(parts) == 2 and len(parts[0]) == 1 and parts[0].isalpha():
         letter, name = parts[0].upper(), parts[1]
-    elif len(top) == 1 and top.isalpha():
-        letter, name = top.upper(), title
+    elif len(top) == 1 and str(top).isalpha():
+        letter, name = str(top).upper(), title
     else:
-        letter, name = (top[:1].upper() if top else "?"), title
-    return f"{letter}  {name}  ({leaf_count})"
+        letter, name = (str(top)[:1].upper() if top else "?"), title
+    return letter, name, f"({leaf_count})"
 
 
-def _header_with_chevron(body: str, expanded: bool) -> str:
-    prefix = _CHEVRON_EXPANDED if expanded else _CHEVRON_COLLAPSED
-    return prefix + body
+class _AccordionHeader(QWidget):
+    """Clickable row: chevron | bold letter | title | (count)."""
+
+    clicked = Signal()
+
+    def __init__(
+        self,
+        letter: str,
+        name: str,
+        count: str,
+        *,
+        expanded: bool = False,
+        object_name: str = "ActivityAccordionHeader",
+        min_height: int = 34,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName(object_name)
+        self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self.setMinimumHeight(min_height)
+        self._expanded = expanded
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(2, 4, 4, 4)
+        row.setSpacing(6)
+
+        self._chevron = QLabel("▾" if expanded else "▸")
+        self._chevron.setObjectName("AccordionChevron")
+        self._chevron.setFixedWidth(16)
+
+        self._letter = QLabel(letter)
+        self._letter.setObjectName("SectionLetter")
+        if not letter:
+            self._letter.hide()
+
+        self._name = QLabel(name)
+        self._name.setObjectName("SectionName")
+        self._name.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+
+        self._count = QLabel(count)
+        self._count.setObjectName("SectionCount")
+
+        row.addWidget(self._chevron)
+        row.addWidget(self._letter)
+        row.addWidget(self._name)
+        row.addWidget(self._count)
+
+    def set_expanded(self, expanded: bool) -> None:
+        self._expanded = expanded
+        self._chevron.setText("▾" if expanded else "▸")
+        self.setProperty("expanded", expanded)
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+        super().mousePressEvent(event)
 
 
 class _CheckList(QListWidget):
@@ -123,18 +175,18 @@ class _SubSection(QFrame):
     def __init__(self, title: str, rows: list[dict], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._expanded = False
-        self._title_body = title
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 0, 0, 4)
+        root.setContentsMargins(24, 0, 0, 2)
         root.setSpacing(0)
 
-        self._header = QToolButton()
-        self._header.setObjectName("ActivityAccordionSubHeader")
-        self._header.setText(_header_with_chevron(self._title_body, False))
-        self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._header.setMinimumHeight(32)
-        self._header.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self._header = _AccordionHeader(
+            "",
+            title,
+            "",
+            object_name="ActivityAccordionSubHeader",
+            min_height=30,
+            parent=self,
+        )
         self._header.clicked.connect(self._toggle)
         root.addWidget(self._header)
 
@@ -159,7 +211,7 @@ class _SubSection(QFrame):
     def set_expanded(self, expanded: bool) -> None:
         self._expanded = expanded
         self._list.setVisible(expanded)
-        self._header.setText(_header_with_chevron(self._title_body, expanded))
+        self._header.set_expanded(expanded)
 
     def checked_paths(self) -> list[str]:
         return self._list.checked_paths()
@@ -194,27 +246,21 @@ class _TopSection(QFrame):
         self.setObjectName("ActivityAccordionSection")
         self._expanded = False
         leaf_count = sum(len(v) for v in subgroups.values()) + len(direct_leaves)
-        self._title_body = _section_display(top, title, leaf_count)
+        letter, name, count = _section_parts(top, title, leaf_count)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        self._header = QToolButton()
-        self._header.setObjectName("ActivityAccordionHeader")
-        self._header.setText(_header_with_chevron(self._title_body, False))
+        self._header = _AccordionHeader(letter, name, count, parent=self)
         self._header.setToolTip(title)
-        self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._header.setMinimumHeight(34)
-        self._header.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self._header.clicked.connect(self._on_header_clicked)
         root.addWidget(self._header)
 
         self._body = QWidget()
         body_layout = QVBoxLayout(self._body)
-        body_layout.setContentsMargins(4, 0, 0, 0)
-        body_layout.setSpacing(4)
+        body_layout.setContentsMargins(8, 0, 0, 0)
+        body_layout.setSpacing(2)
 
         self._subs: list[_SubSection] = []
         names = path_names or {}
@@ -245,7 +291,6 @@ class _TopSection(QFrame):
 
         self._body.setVisible(False)
         root.addWidget(self._body)
-        self._header.setProperty("expanded", False)
 
     def _on_header_clicked(self) -> None:
         self.set_expanded(not self._expanded)
@@ -253,13 +298,14 @@ class _TopSection(QFrame):
     def set_expanded(self, expanded: bool) -> None:
         self._expanded = expanded
         self._body.setVisible(expanded)
-        self._header.setText(_header_with_chevron(self._title_body, expanded))
-        self._header.setProperty("expanded", expanded)
-        self._header.style().unpolish(self._header)
-        self._header.style().polish(self._header)
+        self._header.set_expanded(expanded)
 
     def is_expanded(self) -> bool:
         return self._expanded
+
+    @property
+    def section_letter(self) -> str:
+        return self._header._letter.text()
 
     def checked_paths(self) -> list[str]:
         paths: list[str] = []
@@ -311,6 +357,13 @@ class ActivityAccordion(QWidget):
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        self._empty = QLabel("Обновите категории, чтобы выбрать виды деятельности.")
+        self._empty.setObjectName("DataPlaceholder")
+        self._empty.setWordWrap(True)
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty.hide()
 
         self._scroll = QScrollArea()
         self._scroll.setObjectName("ActivityAccordionScroll")
@@ -321,10 +374,11 @@ class ActivityAccordion(QWidget):
         self._body = QWidget()
         self._layout = QVBoxLayout(self._body)
         self._layout.setContentsMargins(0, 0, 0, 0)
-        self._layout.setSpacing(6)
+        self._layout.setSpacing(4)
 
         self._scroll.setWidget(self._body)
-        outer.addWidget(self._scroll)
+        outer.addWidget(self._empty)
+        outer.addWidget(self._scroll, stretch=1)
 
         self._sections: list[_TopSection] = []
         self._all_codes: list[str] = []
@@ -344,7 +398,12 @@ class ActivityAccordion(QWidget):
 
         if not rows:
             self._all_codes = []
+            self._scroll.hide()
+            self._empty.show()
             return
+
+        self._empty.hide()
+        self._scroll.show()
 
         self._all_codes = [row["category_code"] for row in rows]
         by_top: dict[str, list[dict]] = defaultdict(list)
@@ -414,6 +473,8 @@ class ActivityAccordion(QWidget):
             section.reset()
 
     def filter(self, query: str) -> None:
+        if not self._sections:
+            return
         needle = query.strip().lower()
         if not needle:
             for section in self._sections:

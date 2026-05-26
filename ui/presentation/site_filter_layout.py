@@ -152,6 +152,7 @@ def build_site_filter_body(
     activity_accordion: ActivityAccordion,
     regions_list,
     category_search: QLineEdit | SearchField | None = None,
+    region_search: QLineEdit | SearchField | None = None,
     categories_selected_label: QLabel | None = None,
     categories_reset_btn: QPushButton | None = None,
     regions_selected_label: QLabel | None = None,
@@ -169,14 +170,19 @@ def build_site_filter_body(
         _prepare_filter_field(w)
     _prepare_revenue_field(revenue_min_spin)
     _prepare_revenue_field(revenue_max_spin)
-    if category_search is not None:
-        if isinstance(category_search, SearchField):
-            category_search.setMaximumWidth(220)
-            category_search.setMinimumWidth(140)
+    def _configure_search_field(field: QLineEdit | SearchField | None) -> None:
+        if field is None:
+            return
+        if isinstance(field, SearchField):
+            field.setMaximumWidth(220)
+            field.setMinimumWidth(140)
         else:
-            category_search.setObjectName("CardSearchField")
-            category_search.setMaximumWidth(168)
-            category_search.setMinimumWidth(96)
+            field.setObjectName("CardSearchField")
+            field.setMaximumWidth(168)
+            field.setMinimumWidth(96)
+
+    _configure_search_field(category_search)
+    _configure_search_field(region_search)
 
     row_h = int(SPACE_SELECTION_ROW_HEIGHT)
     data_grow = QSizePolicy(
@@ -225,7 +231,11 @@ def build_site_filter_body(
     )
     cards_row.addWidget(cat_card, stretch=int(SPACE_STRETCH_CATEGORIES))
 
-    reg_card = FilterCard("Регионы", role="regions")
+    reg_card = FilterCard(
+        "Регионы",
+        role="regions",
+        header_accessory=region_search,
+    )
     reg_card.setMinimumHeight(row_h)
     reg_card.setMinimumWidth(int(SPACE_CARD_MIN_WIDTH_REGIONS))
     if hasattr(regions_list, "setVerticalScrollBarPolicy"):

@@ -77,9 +77,17 @@ class TestActivityAccordion(unittest.TestCase):
         acc.load_categories(
             [{"category_code": "B", "category_name": "B Добыча полезных ископаемых"}]
         )
-        header = acc._sections[0]._title_body
-        self.assertIn("B  Добыча полезных ископаемых", header)
-        self.assertIn("(1)", header)
+        section = acc._sections[0]
+        self.assertEqual(section.section_letter, "B")
+        self.assertIn("Добыча полезных ископаемых", section._header._name.text())
+        self.assertEqual(section._header._count.text(), "(1)")
+
+    def test_empty_categories_placeholder(self) -> None:
+        acc = ActivityAccordion()
+        acc.load_categories([])
+        self.assertFalse(acc.has_sections())
+        self.assertFalse(acc._empty.isHidden())
+        self.assertTrue(acc._scroll.isHidden())
 
 
 if __name__ == "__main__":

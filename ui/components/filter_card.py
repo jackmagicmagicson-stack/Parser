@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QFrame,
+    QGraphicsDropShadowEffect,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ui.theme.tokens import (
     SPACE_CARD_FOOTER_GAP,
@@ -36,6 +45,13 @@ class FilterCard(QFrame):
     ) -> None:
         super().__init__(parent)
         self.setObjectName(self._ROLE_NAMES.get(role, "FilterCard"))
+
+        if role in self._ROLE_NAMES:
+            shadow = QGraphicsDropShadowEffect(self)
+            shadow.setBlurRadius(12)
+            shadow.setOffset(0, 2)
+            shadow.setColor(QColor(0, 0, 0, 28))
+            self.setGraphicsEffect(shadow)
 
         is_data = role in ("categories", "regions")
         root = QVBoxLayout(self)

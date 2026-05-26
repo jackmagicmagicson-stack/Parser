@@ -82,6 +82,7 @@ QPushButton#CardResetButton {
 
 QPushButton#CardResetButton:hover {
     color: %TEXT_SECONDARY%;
+    text-decoration: underline;
 }
 
 /* Search */
@@ -136,6 +137,19 @@ QListView#StyledList {
     outline: none;
 }
 
+QWidget#ActivityAccordion QListWidget#StyledList,
+QWidget#ActivityAccordionSection QListWidget#StyledList {
+    border: none;
+    background: transparent;
+    padding: 0 4px;
+}
+
+QLabel#DataPlaceholder {
+    color: %TEXT_SUBTLE%;
+    font-size: 13px;
+    padding: 24px 16px;
+}
+
 QListWidget#StyledList::item {
     padding: 4px 6px;
     border-radius: 4px;
@@ -145,25 +159,47 @@ QListWidget#StyledList::item:hover {
     background: %SURFACE_HOVER%;
 }
 
-QToolButton#ActivityAccordionHeader,
-QToolButton#ActivityAccordionSubHeader,
-QToolButton#CategoryAccordionHeader {
+QWidget#ActivityAccordionHeader,
+QWidget#ActivityAccordionSubHeader {
     background: transparent;
     border: none;
-    text-align: left;
-    padding: 6px 4px;
-    color: %TEXT_PRIMARY%;
-    font-size: 13px;
-}
-
-QToolButton#ActivityAccordionHeader:hover,
-QToolButton#ActivityAccordionSubHeader:hover {
-    background: %SURFACE_HOVER%;
     border-radius: 6px;
 }
 
-QToolButton#ActivityAccordionHeader[expanded="true"] {
+QWidget#ActivityAccordionHeader:hover,
+QWidget#ActivityAccordionSubHeader:hover {
+    background: %SURFACE_HOVER%;
+}
+
+QWidget#ActivityAccordionHeader[expanded="true"] {
     background: %SURFACE_SELECTED%;
+}
+
+QLabel#AccordionChevron {
+    color: %TEXT_SUBTLE%;
+    font-size: 11px;
+}
+
+QLabel#SectionLetter {
+    font-weight: 700;
+    font-size: 13px;
+    color: %TEXT_PRIMARY%;
+    min-width: 14px;
+}
+
+QLabel#SectionName {
+    font-size: 13px;
+    color: %TEXT_PRIMARY%;
+}
+
+QLabel#SectionCount {
+    font-size: 12px;
+    color: %TEXT_MUTED%;
+}
+
+QWidget#ActivityAccordionSubHeader QLabel#SectionName {
+    font-size: 12px;
+    color: %TEXT_SECONDARY%;
 }
 
 QFrame#ActivityAccordionSection {

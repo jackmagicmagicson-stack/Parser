@@ -37,6 +37,22 @@ class RegionFlatListTests(unittest.TestCase):
         self.assertEqual(len(names), 3)
         self.assertIn("Алтай, республика", names)
 
+    def test_apply_filter_hides_rows(self) -> None:
+        widget = RegionFlatList()
+        widget.load_regions(
+            [
+                {"region_code": "01", "region_name": "Москва", "district": ""},
+                {"region_code": "02", "region_name": "Московская область", "district": ""},
+                {"region_code": "03", "region_name": "Санкт-Петербург", "district": ""},
+            ]
+        )
+        widget.apply_filter("моск")
+        self.assertFalse(widget._list.isRowHidden(0))
+        self.assertFalse(widget._list.isRowHidden(1))
+        self.assertTrue(widget._list.isRowHidden(2))
+        widget.apply_filter("")
+        self.assertFalse(widget._list.isRowHidden(2))
+
     def test_reset_clears_selection(self) -> None:
         widget = RegionFlatList()
         widget.load_regions(

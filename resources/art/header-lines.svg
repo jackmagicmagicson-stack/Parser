@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" fill="none">
+  <!-- Traced from reference mockup: flowing network lines -->
+  <path d="M 20 78 C 80 40, 120 95, 180 52 S 280 30, 340 48 S 390 62, 410 38" stroke="#E5E2DC" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M 35 92 C 95 58, 145 88, 200 70 S 300 55, 365 72 S 400 80, 415 58" stroke="#E5E2DC" stroke-width="1" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 55 48 C 110 22, 155 58, 210 28 S 290 18, 350 32 S 385 40, 408 24" stroke="#A31621" stroke-width="1.3" stroke-linecap="round" opacity="0.9"/>
+  <path d="M 10 58 C 70 35, 125 68, 175 42 S 255 38, 320 55 S 375 48, 405 35" stroke="#E5E2DC" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 90 105 C 140 82, 190 108, 245 88 S 310 75, 380 90" stroke="#E5E2DC" stroke-width="0.9" stroke-linecap="round" opacity="0.6"/>
+  <path d="M 120 32 C 165 12, 220 38, 268 20 S 330 8, 395 18" stroke="#E5E2DC" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
+  <circle cx="210" cy="28" r="4" fill="#E5E2DC"/>
+  <circle cx="350" cy="32" r="3.5" fill="#E5E2DC"/>
+  <circle cx="268" cy="20" r="3" fill="#E5E2DC" opacity="0.8"/>
+  <circle cx="395" cy="18" r="4" fill="#A31621"/>
+  <circle cx="340" cy="48" r="3" fill="#A31621" opacity="0.85"/>
+  <circle cx="180" cy="52" r="2.5" fill="#E5E2DC" opacity="0.7"/>
+</svg>

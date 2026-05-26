@@ -51,6 +51,7 @@ class CheckoTab(QWidget):
         self.activity_accordion = ActivityAccordion()
         self.region_list = RegionFlatList()
         self.category_search = SearchField()
+        self.region_search = SearchField()
         self.categories_selected_label = QLabel("Выбрано: —")
         self.categories_reset_btn = QPushButton("Сбросить")
         self.regions_selected_label = QLabel("Выбрано: —")
@@ -70,6 +71,7 @@ class CheckoTab(QWidget):
     def _build_ui(self) -> None:
         self.status_combo.addItems(["Действующее", "Недействующее", "Все"])
         self.category_search.setPlaceholderText("Поиск по категориям...")
+        self.region_search.setPlaceholderText("Поиск по регионам...")
         self.revenue_min_spin.setRange(0, 999_999)
         self.revenue_min_spin.setDecimals(2)
         self.revenue_max_spin.setRange(0, 999_999)
@@ -82,6 +84,7 @@ class CheckoTab(QWidget):
             activity_accordion=self.activity_accordion,
             regions_list=self.region_list,
             category_search=self.category_search,
+            region_search=self.region_search,
             categories_selected_label=self.categories_selected_label,
             categories_reset_btn=self.categories_reset_btn,
             regions_selected_label=self.regions_selected_label,
@@ -101,6 +104,7 @@ class CheckoTab(QWidget):
         self.activity_accordion.selection_changed.connect(self._update_activity_selection_label)
         self.region_list.selection_changed.connect(self._update_region_selection_label)
         self.category_search.textChanged.connect(self.activity_accordion.filter)
+        self.region_search.textChanged.connect(self.region_list.apply_filter)
         self.categories_reset_btn.clicked.connect(self._reset_activities)
         self.regions_reset_btn.clicked.connect(self._reset_regions)
 

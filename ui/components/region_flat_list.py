@@ -192,3 +192,12 @@ class RegionFlatList(QWidget):
         self._model.reset_checks()
         self._blocking = False
         self.selection_changed.emit()
+
+    def apply_filter(self, query: str) -> None:
+        needle = query.strip().lower()
+        for row in range(self._model.rowCount()):
+            idx = self._model.index(row, 0)
+            name = (self._model.data(idx, Qt.ItemDataRole.DisplayRole) or "").lower()
+            hidden = bool(needle) and needle not in name
+            self._list.setRowHidden(row, hidden)
+        self._list.viewport().update()
