@@ -5,7 +5,7 @@
 ```text
 MainWindow
 ├── AppShell (central)
-│   ├── AppHeader — «Parser.» (крупный заголовок), вкладка Checko, `LineArtWidget` (`resources/art/header-lines.svg`, fallback — QPainter)
+│   ├── AppHeader — «Parser.» (крупный заголовок), вкладка Checko, `LineArtWidget` (арт из макета, `resources/art/header-lines.svg`, top-right)
 │   └── CheckoTab — три карточки + кнопки действий
 └── AppStatusBar — готовность, счётчик кэша БД, часы
 ```

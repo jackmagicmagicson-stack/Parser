@@ -5,7 +5,7 @@
 ### Added
 
 - Редизайн GUI по референс-макету: `AppShell` (шапка «Parser.», вкладка Checko), глобальная тема `ui/theme/app.qss`, кастомный `AppStatusBar` (готовность, счётчик кэша БД, часы).
-- Декоративная графика шапки: `resources/art/header-lines.svg` в `LineArtWidget` (`QSvgWidget`, fallback — QPainter).
+- Декоративная графика шапки: `resources/art/header-lines.svg` (из референс-макета) в `LineArtWidget`, выравнивание вправо-вверх с сохранением пропорций.
 - Поиск по регионам в карточке «Регионы» (`RegionFlatList.apply_filter`).
 
 ### Changed

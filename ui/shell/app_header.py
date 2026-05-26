@@ -64,8 +64,9 @@ class AppHeader(QWidget):
             stretch=1,
             alignment=Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
         )
+        self._line_art = LineArtWidget()
         outer.addWidget(
-            LineArtWidget(),
+            self._line_art,
             stretch=2,
             alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
         )
