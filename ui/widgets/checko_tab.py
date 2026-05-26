@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QLabel,
-    QLineEdit,
     QMessageBox,
     QProgressBar,
     QPushButton,
@@ -57,7 +56,6 @@ class CheckoTab(QWidget):
         self.regions_selected_label = QLabel("Выбрано: —")
         self.regions_reset_btn = QPushButton("Сбросить")
         self.status_combo = QComboBox()
-        self.okved_edit = QLineEdit()
         self.revenue_min_spin = RevenueField()
         self.revenue_max_spin = RevenueField()
         self.limit_spin = QSpinBox()
@@ -72,7 +70,6 @@ class CheckoTab(QWidget):
     def _build_ui(self) -> None:
         self.status_combo.addItems(["Действующее", "Недействующее", "Все"])
         self.category_search.setPlaceholderText("Поиск по категориям...")
-        self.okved_edit.setPlaceholderText("41.20, 43.21")
         self.revenue_min_spin.setRange(0, 999_999)
         self.revenue_min_spin.setDecimals(2)
         self.revenue_max_spin.setRange(0, 999_999)
@@ -90,7 +87,6 @@ class CheckoTab(QWidget):
             regions_selected_label=self.regions_selected_label,
             regions_reset_btn=self.regions_reset_btn,
             status_combo=self.status_combo,
-            okved_edit=self.okved_edit,
             revenue_min_spin=self.revenue_min_spin,
             revenue_max_spin=self.revenue_max_spin,
             limit_spin=self.limit_spin,
@@ -256,7 +252,7 @@ class CheckoTab(QWidget):
             regions=regions,
             region_specs=region_rows or [],
             status=self._status_combo_value(),
-            okved_filter=self.okved_edit.text().strip(),
+            okved_filter="",
             revenue_min_mln=self.revenue_min_spin.value(),
             revenue_max_mln=self.revenue_max_spin.value(),
             limit=self.limit_spin.value(),

@@ -21,7 +21,6 @@ MainWindow
 | Категории (ОКВЭД) | `ActivityAccordion` (3 уровня) | `activity_paths` из SQLite `categories` |
 | Регионы | `RegionFlatList` (плоский список + «Выбрать все») | `regions: list[str]` |
 | Статус | `QComboBox` | `Действующее` / `Недействующее` / `Все` |
-| ОКВЭД (фильтр) | `QLineEdit` + hint «Через запятую» | CSV кодов для формы поиска |
 | Выручка от/до | `RevenueField` | `revenue_min_mln` / `revenue_max_mln` |
 | Количество | `QSpinBox` (1 … 10000) | `limit` |
 | Обновить категории | `QPushButton` (secondary) | worker: `fetch_filters` |
@@ -48,7 +47,7 @@ MainWindow
 
 ## Сбор параметров задачи
 
-`CheckoTab._collect_params()` → `TaskParams` с `activity_paths`, `regions`, `region_specs`, `status` (нижний регистр для парсера), `okved_filter`, выручка, `limit`.
+`CheckoTab._collect_params()` → `TaskParams` с `activity_paths`, `regions`, `region_specs`, `status` (нижний регистр для парсера), выручка, `limit`.
 
 ---
 

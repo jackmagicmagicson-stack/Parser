@@ -157,7 +157,6 @@ def build_site_filter_body(
     regions_selected_label: QLabel | None = None,
     regions_reset_btn: QPushButton | None = None,
     status_combo,
-    okved_edit,
     revenue_min_spin,
     revenue_max_spin,
     limit_spin,
@@ -166,7 +165,7 @@ def build_site_filter_body(
     progress_bar: QProgressBar,
 ) -> None:
     """Attach 3-card panel; widget instances must already exist."""
-    for w in (status_combo, okved_edit, limit_spin):
+    for w in (status_combo, limit_spin):
         _prepare_filter_field(w)
     _prepare_revenue_field(revenue_min_spin)
     _prepare_revenue_field(revenue_max_spin)
@@ -241,13 +240,6 @@ def build_site_filter_body(
     filt_card.setMinimumWidth(int(SPACE_CARD_MIN_WIDTH_FILTERS))
     filt_card.content_layout.setSpacing(0)
     _add_filter_group(filt_card, "Статус", status_combo)
-    _add_filters_section_gap(filt_card)
-    _add_filter_group(
-        filt_card,
-        "ОКВЭД (фильтр)",
-        okved_edit,
-        hint="Через запятую",
-    )
     _add_filters_section_gap(filt_card, kind="major")
 
     revenue_group = QVBoxLayout()
