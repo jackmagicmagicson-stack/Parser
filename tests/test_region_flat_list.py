@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from ui.components.region_flat_list import RegionFlatList
@@ -41,7 +42,11 @@ class RegionFlatListTests(unittest.TestCase):
         widget.load_regions(
             [{"region_code": "01", "region_name": "Тест", "district": ""}]
         )
-        widget._region_checks[0].setChecked(True)
+        widget._model.setData(
+            widget._model.index(0),
+            Qt.CheckState.Checked,
+            Qt.ItemDataRole.CheckStateRole,
+        )
         widget.reset()
         self.assertEqual(widget.collect_checked_names(), [])
 

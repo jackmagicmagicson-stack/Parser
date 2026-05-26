@@ -18,8 +18,8 @@ MainWindow
 
 | Элемент | Widget | Привязка |
 |---------|--------|----------|
-| Категории (ОКВЭД) | `ActivityAccordion` (3 уровня) | `activity_paths` из SQLite `categories` |
-| Регионы | `RegionFlatList` (плоский список + «Выбрать все») | `regions: list[str]` |
+| Категории (ОКВЭД) | `ActivityAccordion` (3 уровня, `ChecklistItemDelegate`) | `activity_paths` из SQLite `categories`; поиск подсвечивает совпадения |
+| Регионы | `RegionFlatList` (`QListView` + «Выбрать все» над скроллом) | `regions: list[str]` |
 | Статус | `QComboBox` | `Действующее` / `Недействующее` / `Все` |
 | Выручка от/до | `RevenueField` | `revenue_min_mln` / `revenue_max_mln` |
 | Количество | `QSpinBox` (1 … 10000) | `limit` |

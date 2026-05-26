@@ -59,6 +59,28 @@ class TestActivityAccordion(unittest.TestCase):
         sub._list.item(0).setCheckState(Qt.CheckState.Checked)
         self.assertEqual(acc.collect_checked_paths(), ["F/41.20"])
 
+    def test_multiple_sections_can_stay_expanded(self) -> None:
+        acc = ActivityAccordion()
+        acc.load_categories(
+            [
+                {"category_code": "A", "category_name": "A Сельское"},
+                {"category_code": "B", "category_name": "B Добыча"},
+            ]
+        )
+        acc._sections[0].set_expanded(True)
+        acc._sections[1].set_expanded(True)
+        self.assertTrue(acc._sections[0].is_expanded())
+        self.assertTrue(acc._sections[1].is_expanded())
+
+    def test_section_header_reference_format(self) -> None:
+        acc = ActivityAccordion()
+        acc.load_categories(
+            [{"category_code": "B", "category_name": "B Добыча полезных ископаемых"}]
+        )
+        header = acc._sections[0]._title_body
+        self.assertIn("B  Добыча полезных ископаемых", header)
+        self.assertIn("(1)", header)
+
 
 if __name__ == "__main__":
     unittest.main()

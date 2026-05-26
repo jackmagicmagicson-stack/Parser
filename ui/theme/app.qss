@@ -112,8 +112,15 @@ QLineEdit#CardSearchField::placeholder {
 /* Lists & accordions */
 QScrollArea#ActivityAccordionScroll,
 QScrollArea#RegionFlatListScroll {
-    background: transparent;
-    border: none;
+    background: %SURFACE_DATA%;
+    border: 1px solid %BORDER%;
+    border-radius: 8px;
+}
+
+QFrame#RegionSelectAllRule {
+    background: %BORDER%;
+    max-height: 1px;
+    margin: 6px 0 8px 0;
 }
 
 QWidget#ActivityAccordion,
@@ -121,10 +128,10 @@ QWidget#RegionFlatList {
     background: transparent;
 }
 
-QListWidget#StyledList {
-    background: %SURFACE_DATA%;
-    border: 1px solid %BORDER%;
-    border-radius: 8px;
+QListWidget#StyledList,
+QListView#StyledList {
+    background: transparent;
+    border: none;
     padding: 4px;
     outline: none;
 }

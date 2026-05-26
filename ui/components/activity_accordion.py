@@ -17,9 +17,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ui.components.elided_item_delegate import ElidedItemDelegate
+from ui.components.checklist_delegate import ChecklistItemDelegate
 
 _OKVED_LEAF = re.compile(r"^\d{2}\.\d")
+_CHEVRON_COLLAPSED = "  ▸  "
+_CHEVRON_EXPANDED = "  ▾  "
 
 
 def _activity_path_level(code: str) -> int:
@@ -47,6 +49,23 @@ def _activity_subgroup_key(code: str, top: str) -> str:
     return code
 
 
+def _section_display(top: str, title: str, leaf_count: int) -> str:
+    """Reference-style: «B  Добыча полезных ископаемых  (12)»."""
+    parts = title.split(None, 1)
+    if len(parts) == 2 and len(parts[0]) == 1 and parts[0].isalpha():
+        letter, name = parts[0].upper(), parts[1]
+    elif len(top) == 1 and top.isalpha():
+        letter, name = top.upper(), title
+    else:
+        letter, name = (top[:1].upper() if top else "?"), title
+    return f"{letter}  {name}  ({leaf_count})"
+
+
+def _header_with_chevron(body: str, expanded: bool) -> str:
+    prefix = _CHEVRON_EXPANDED if expanded else _CHEVRON_COLLAPSED
+    return prefix + body
+
+
 class _CheckList(QListWidget):
     """Leaf level: checkboxes only."""
 
@@ -56,8 +75,13 @@ class _CheckList(QListWidget):
         super().__init__(parent)
         self.setObjectName("StyledList")
         self.setSelectionMode(QListWidget.SelectionMode.NoSelection)
-        self.setItemDelegate(ElidedItemDelegate(self))
-        self.itemChanged.connect(lambda _: self.changed.emit())
+        self.setItemDelegate(ChecklistItemDelegate(self))
+        self.setUniformItemSizes(True)
+        self.itemChanged.connect(self._on_item_changed)
+
+    def _on_item_changed(self, _item: QListWidgetItem) -> None:
+        self.changed.emit()
+        self.viewport().update()
 
     def checked_paths(self) -> list[str]:
         paths: list[str] = []
@@ -74,8 +98,10 @@ class _CheckList(QListWidget):
         for i in range(self.count()):
             self.item(i).setCheckState(Qt.CheckState.Unchecked)
         self.blockSignals(False)
+        self.viewport().update()
 
     def apply_filter(self, needle: str) -> bool:
+        self.setProperty("filter_needle", needle)
         any_visible = False
         for i in range(self.count()):
             item = self.item(i)
@@ -84,6 +110,7 @@ class _CheckList(QListWidget):
             visible = not needle or needle in text or needle in path
             item.setHidden(not visible)
             any_visible = any_visible or visible
+        self.viewport().update()
         return any_visible
 
 
@@ -95,13 +122,14 @@ class _SubSection(QFrame):
     def __init__(self, title: str, rows: list[dict], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._expanded = False
+        self._title_body = title
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 0, 0, 4)
         root.setSpacing(0)
 
         self._header = QToolButton()
         self._header.setObjectName("ActivityAccordionSubHeader")
-        self._header.setText(f"  ▸  {title}")
+        self._header.setText(_header_with_chevron(self._title_body, False))
         self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._header.clicked.connect(self._toggle)
@@ -119,7 +147,7 @@ class _SubSection(QFrame):
             self._list.addItem(item)
         self._list.changed.connect(self.changed.emit)
         self._list.setVisible(False)
-        self._list.setMaximumHeight(180)
+        self._list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         root.addWidget(self._list)
 
     def _toggle(self) -> None:
@@ -128,11 +156,7 @@ class _SubSection(QFrame):
     def set_expanded(self, expanded: bool) -> None:
         self._expanded = expanded
         self._list.setVisible(expanded)
-        prefix = "▾ " if expanded else "▸ "
-        text = self._header.text()
-        if text.startswith("▸ ") or text.startswith("▾ "):
-            text = text[2:]
-        self._header.setText(prefix + text)
+        self._header.setText(_header_with_chevron(self._title_body, expanded))
 
     def checked_paths(self) -> list[str]:
         return self._list.checked_paths()
@@ -152,11 +176,10 @@ class _TopSection(QFrame):
     """Level 1: letter/section + nested subsections or direct leaves."""
 
     changed = Signal()
-    expand_requested = Signal(object)
 
     def __init__(
         self,
-        section_no: int,
+        top: str,
         title: str,
         subgroups: dict[str, list[dict]],
         direct_leaves: list[dict],
@@ -168,7 +191,7 @@ class _TopSection(QFrame):
         self.setObjectName("ActivityAccordionSection")
         self._expanded = False
         leaf_count = sum(len(v) for v in subgroups.values()) + len(direct_leaves)
-        self._full_header = f"  ▸  {title}  ({leaf_count})"
+        self._title_body = _section_display(top, title, leaf_count)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -176,7 +199,7 @@ class _TopSection(QFrame):
 
         self._header = QToolButton()
         self._header.setObjectName("ActivityAccordionHeader")
-        self._header.setText(self._full_header)
+        self._header.setText(_header_with_chevron(self._title_body, False))
         self._header.setToolTip(title)
         self._header.setCheckable(True)
         self._header.setChecked(False)
@@ -212,6 +235,7 @@ class _TopSection(QFrame):
                 item.setCheckState(Qt.CheckState.Unchecked)
                 self._direct.addItem(item)
             self._direct.changed.connect(self.changed.emit)
+            self._direct.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             body_layout.addWidget(self._direct)
         else:
             self._direct = None
@@ -220,22 +244,13 @@ class _TopSection(QFrame):
         root.addWidget(self._body)
 
     def _on_header_clicked(self) -> None:
-        will_open = not self._expanded
-        if will_open:
-            self.expand_requested.emit(self)
-        self.set_expanded(will_open)
+        self.set_expanded(not self._expanded)
 
     def set_expanded(self, expanded: bool) -> None:
         self._expanded = expanded
         self._header.setChecked(expanded)
         self._body.setVisible(expanded)
-        prefix = "  ▾  " if expanded else "  ▸  "
-        tail = self._full_header
-        if tail.startswith("  ▸  "):
-            tail = tail[5:]
-        elif tail.startswith("  ▾  "):
-            tail = tail[5:]
-        self._header.setText(prefix + tail)
+        self._header.setText(_header_with_chevron(self._title_body, expanded))
 
     def is_expanded(self) -> bool:
         return self._expanded
@@ -333,7 +348,7 @@ class ActivityAccordion(QWidget):
 
         by_path = {row["category_code"]: row["category_name"] for row in rows}
 
-        for section_no, top in enumerate(sorted(by_top.keys()), start=1):
+        for top in sorted(by_top.keys()):
             group_rows = sorted(by_top[top], key=lambda r: r["category_code"])
             title = by_path.get(top, top)
 
@@ -369,7 +384,7 @@ class ActivityAccordion(QWidget):
                     direct_leaves.append(row)
 
             section = _TopSection(
-                section_no,
+                top,
                 title,
                 dict(subgroups),
                 direct_leaves,
@@ -377,18 +392,10 @@ class ActivityAccordion(QWidget):
                 parent=self._body,
             )
             section.changed.connect(self.selection_changed.emit)
-            section.expand_requested.connect(self._on_section_opened)
             self._sections.append(section)
             self._layout.addWidget(section)
 
         self._layout.addStretch(0)
-
-    def _on_section_opened(self, opened: _TopSection) -> None:
-        if not opened.is_expanded():
-            return
-        for section in self._sections:
-            if section is not opened:
-                section.set_expanded(False)
 
     def collect_checked_paths(self) -> list[str]:
         paths: list[str] = []
@@ -405,7 +412,6 @@ class ActivityAccordion(QWidget):
         if not needle:
             for section in self._sections:
                 section.apply_filter("")
-                section.set_expanded(False)
             return
         for section in self._sections:
             section.apply_filter(needle)
