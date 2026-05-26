@@ -46,7 +46,8 @@ class LineArtWidget(QWidget):
             scaled_w = int(scaled_h * intrinsic.width() / intrinsic.height())
 
         x = view.right() - scaled_w + 1
-        y = view.top()
+        # Art band sits slightly below top edge (reference mockup proportions).
+        y = view.top() + max(0, (view.height() - scaled_h) // 6)
         return QRect(x, y, scaled_w, scaled_h)
 
     def paintEvent(self, _event) -> None:
