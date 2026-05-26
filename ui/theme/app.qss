@@ -8,20 +8,12 @@ QWidget#AppHeader {
     background: transparent;
 }
 
-QLabel#AppTitle {
-    font-family: %FONT_DISPLAY%;
-    font-size: %FONT_SIZE_APP_TITLE%px;
-    font-weight: 700;
-    color: %TEXT_PRIMARY%;
-    letter-spacing: -0.5px;
-}
-
+QLabel#AppTitle,
 QLabel#AppTitleAccent {
-    font-family: %FONT_DISPLAY%;
-    font-size: %FONT_SIZE_APP_TITLE%px;
-    font-weight: 700;
-    color: %ACCENT%;
-    letter-spacing: -0.5px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
 }
 
 /* Site tabs */
