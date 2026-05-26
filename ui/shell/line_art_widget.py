@@ -18,8 +18,8 @@ class LineArtWidget(QWidget):
         super().__init__(parent)
         self.setObjectName("LineArtWidget")
         h = int(SPACE_LINE_ART_HEIGHT)
+        self._art_height = h
         self.setMinimumHeight(h)
-        self.setMaximumHeight(h)
         self.setMinimumWidth(int(SPACE_LINE_ART_MIN_WIDTH))
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
@@ -30,6 +30,16 @@ class LineArtWidget(QWidget):
         self._renderer = QSvgRenderer(str(svg_path))
         self._use_fallback = not self._renderer.isValid()
 
+    def set_art_height(self, height: int) -> None:
+        """Sync art band with scaled «Parser.» title (called from AppHeader)."""
+        h = max(88, height)
+        if h == self._art_height:
+            return
+        self._art_height = h
+        self.setMinimumHeight(h)
+        self.setFixedHeight(h)
+        self.update()
+
     def _target_rect(self) -> QRect:
         view = self.rect()
         if view.isEmpty() or not self._renderer.isValid():
@@ -39,15 +49,16 @@ class LineArtWidget(QWidget):
         if intrinsic.width() <= 0 or intrinsic.height() <= 0:
             return view
 
-        scaled_w = min(view.width(), int(view.height() * intrinsic.width() / intrinsic.height()))
-        scaled_h = int(scaled_w * intrinsic.height() / intrinsic.width())
-        if scaled_h > view.height():
-            scaled_h = view.height()
-            scaled_w = int(scaled_h * intrinsic.width() / intrinsic.height())
+        aspect = intrinsic.width() / intrinsic.height()
+        # Fill the widget height first (reference: art uses the header band).
+        scaled_h = view.height()
+        scaled_w = int(scaled_h * aspect)
+        if scaled_w > view.width():
+            scaled_w = view.width()
+            scaled_h = int(scaled_w / aspect)
 
         x = view.right() - scaled_w + 1
-        # Art band sits slightly below top edge (reference mockup proportions).
-        y = view.top() + max(0, (view.height() - scaled_h) // 6)
+        y = view.top() + max(0, (view.height() - scaled_h) // 2)
         return QRect(x, y, scaled_w, scaled_h)
 
     def paintEvent(self, _event) -> None:

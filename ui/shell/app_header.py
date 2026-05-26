@@ -8,7 +8,12 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from ui.shell.line_art_widget import LineArtWidget
 from ui.shell.site_tab_bar import SiteTabBar
-from ui.theme.title_scale import header_min_height, title_pixel_size
+from ui.theme.title_scale import (
+    header_min_height,
+    line_art_height,
+    line_art_min_width,
+    title_pixel_size,
+)
 from ui.theme.tokens import ACCENT, SPACE_SHELL, SPACE_WORKSPACE, TEXT_PRIMARY
 
 _TITLE_FAMILIES = [
@@ -98,3 +103,6 @@ class AppHeader(QWidget):
         line_h = metrics.height()
         self._title_main.setFixedHeight(line_h)
         self._title_dot.setFixedHeight(line_h)
+
+        self._line_art.set_art_height(line_art_height(px))
+        self._line_art.setMinimumWidth(line_art_min_width(px))

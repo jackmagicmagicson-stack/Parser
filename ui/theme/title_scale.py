@@ -23,3 +23,13 @@ def title_pixel_size(viewport_width: int) -> int:
 def header_min_height(title_px: int) -> int:
     """Room for wordmark + tab underline + padding."""
     return title_px + 48
+
+
+def line_art_height(title_px: int) -> int:
+    """Decorative waves height — reference: ~title cap + lower band (~120px @ 108px title)."""
+    return max(96, min(132, title_px + 18))
+
+
+def line_art_min_width(title_px: int) -> int:
+    """Minimum horizontal slot for art (aspect ~5.33:1 at viewBox 512×96)."""
+    return max(300, min(460, round(title_px * 4.0)))
