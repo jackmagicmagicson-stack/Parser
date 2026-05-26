@@ -26,10 +26,10 @@ def header_min_height(title_px: int) -> int:
 
 
 def line_art_height(title_px: int) -> int:
-    """Decorative waves height — reference: ~title cap + lower band (~120px @ 108px title)."""
-    return max(96, min(132, title_px + 18))
+    """Decorative waves height — scaled with title (larger band in header)."""
+    return max(110, min(156, title_px + 42))
 
 
 def line_art_min_width(title_px: int) -> int:
     """Minimum horizontal slot for art (aspect ~5.33:1 at viewBox 512×96)."""
-    return max(300, min(460, round(title_px * 4.0)))
+    return max(340, min(560, round(title_px * 5.2)))

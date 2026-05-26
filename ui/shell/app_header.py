@@ -72,7 +72,7 @@ class AppHeader(QWidget):
         self._line_art = LineArtWidget()
         outer.addWidget(
             self._line_art,
-            stretch=2,
+            stretch=3,
             alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
         )
 
