@@ -134,7 +134,9 @@ class RegionFlatList(QWidget):
         self._list.setItemDelegate(ChecklistItemDelegate(self._list))
         self._list.setUniformItemSizes(True)
         self._list.setSelectionMode(QListView.SelectionMode.NoSelection)
+        self._list.setEditTriggers(QListView.EditTrigger.NoEditTriggers)
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._list.setMouseTracking(True)
         self._model.dataChanged.connect(self._on_model_changed)
 
         self._scroll = QScrollArea()

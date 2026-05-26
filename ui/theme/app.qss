@@ -162,7 +162,7 @@ QToolButton#ActivityAccordionSubHeader:hover {
     border-radius: 6px;
 }
 
-QToolButton#ActivityAccordionHeader:checked {
+QToolButton#ActivityAccordionHeader[expanded="true"] {
     background: %SURFACE_SELECTED%;
 }
 

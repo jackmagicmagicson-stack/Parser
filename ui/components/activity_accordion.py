@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QFrame,
     QListWidget,
@@ -132,6 +133,8 @@ class _SubSection(QFrame):
         self._header.setText(_header_with_chevron(self._title_body, False))
         self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._header.setMinimumHeight(32)
+        self._header.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self._header.clicked.connect(self._toggle)
         root.addWidget(self._header)
 
@@ -201,10 +204,10 @@ class _TopSection(QFrame):
         self._header.setObjectName("ActivityAccordionHeader")
         self._header.setText(_header_with_chevron(self._title_body, False))
         self._header.setToolTip(title)
-        self._header.setCheckable(True)
-        self._header.setChecked(False)
         self._header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._header.setMinimumHeight(34)
+        self._header.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
         self._header.clicked.connect(self._on_header_clicked)
         root.addWidget(self._header)
 
@@ -242,15 +245,18 @@ class _TopSection(QFrame):
 
         self._body.setVisible(False)
         root.addWidget(self._body)
+        self._header.setProperty("expanded", False)
 
     def _on_header_clicked(self) -> None:
         self.set_expanded(not self._expanded)
 
     def set_expanded(self, expanded: bool) -> None:
         self._expanded = expanded
-        self._header.setChecked(expanded)
         self._body.setVisible(expanded)
         self._header.setText(_header_with_chevron(self._title_body, expanded))
+        self._header.setProperty("expanded", expanded)
+        self._header.style().unpolish(self._header)
+        self._header.style().polish(self._header)
 
     def is_expanded(self) -> bool:
         return self._expanded

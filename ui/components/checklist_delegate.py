@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QModelIndex, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QPalette, QTextDocument
+from PySide6.QtCore import QEvent, QModelIndex, QSize, Qt
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPalette, QTextDocument
 from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
 from ui.presentation.text_highlight import highlight_plain
@@ -16,9 +16,38 @@ class ChecklistItemDelegate(QStyledItemDelegate):
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         return QSize(option.rect.width(), self.ROW_HEIGHT)
 
+    def editorEvent(
+        self,
+        event: QEvent,
+        model,
+        option: QStyleOptionViewItem,
+        index: QModelIndex,
+    ) -> bool:
+        if not index.isValid():
+            return False
+        if not (index.flags() & Qt.ItemFlag.ItemIsUserCheckable):
+            return super().editorEvent(event, model, option, index)
+        if event.type() != QEvent.Type.MouseButtonRelease:
+            return False
+        if not isinstance(event, QMouseEvent):
+            return False
+        if event.button() != Qt.MouseButton.LeftButton:
+            return False
+
+        state = index.data(Qt.ItemDataRole.CheckStateRole)
+        new_state = (
+            Qt.CheckState.Unchecked
+            if state == Qt.CheckState.Checked
+            else Qt.CheckState.Checked
+        )
+        return bool(
+            model.setData(index, new_state, Qt.ItemDataRole.CheckStateRole)
+        )
+
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
+        opt.features |= QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
 
         widget = opt.widget
         needle = ""
@@ -75,18 +104,18 @@ class ChecklistItemDelegate(QStyledItemDelegate):
             mid = plain[pos : pos + len(code_tail)]
             after = plain[pos + len(code_tail) :]
             x = text_rect.left()
-            y = text_rect.center().y()
+            baseline = text_rect.y() + opt.fontMetrics.ascent()
             metrics = opt.fontMetrics
             if before:
                 painter.setPen(opt.palette.color(QPalette.ColorRole.Text))
-                painter.drawText(x, y, before)
+                painter.drawText(x, baseline, before)
                 x += metrics.horizontalAdvance(before)
             painter.setPen(QColor(ACCENT))
-            painter.drawText(x, y, mid)
+            painter.drawText(x, baseline, mid)
             x += metrics.horizontalAdvance(mid)
             if after:
                 painter.setPen(opt.palette.color(QPalette.ColorRole.Text))
-                painter.drawText(x, y, after)
+                painter.drawText(x, baseline, after)
         else:
             painter.setPen(QColor(ACCENT) if checked else opt.palette.color(QPalette.ColorRole.Text))
             elided = opt.fontMetrics.elidedText(
