@@ -140,7 +140,7 @@ task_error error=TimeoutException
 ## Чеклист перед релизом
 
 - [ ] Chrome installed check
-- [ ] `.gitignore` для data/output/logs
+- [x] `.gitignore` для data/output/logs, `.venv/`, секретов и runtime-артефактов
 - [ ] `settings.json.example` без секретов
 - [ ] README: системные требования Win/macOS
 - [ ] User guide для ручного входа в Kontur через браузер

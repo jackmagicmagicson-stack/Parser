@@ -88,15 +88,17 @@ Full documentation: [docs/README.md](docs/README.md)
 
 ## Git / GitHub
 
-Не коммитьте: `data/`, `logs/`, `output/`, `settings.json`, `.env`, ключи.
+Репозиторий: [github.com/jackmagicmagicson-stack/Parser](https://github.com/jackmagicmagicson-stack/Parser)
 
-Публикация на GitHub (после создания репозитория):
+Не коммитьте: `data/`, `logs/`, `output/`, `settings.json`, `.env`, ключи, `.venv/`.
+
+Клонирование:
 
 ```bash
-git remote add origin git@github.com:YOUR_ORG/Parser.git
-git push -u origin main
-git tag v0.2.0
-git push origin v0.2.0
+git clone https://github.com/jackmagicmagicson-stack/Parser.git
+cd Parser
+./scripts/setup.sh
+./scripts/run.sh
 ```
 
 Перед push проверьте: `git status` чистый, секретов в истории нет, `settings.json` только локально (`settings.json.example` в репозитории).

@@ -13,7 +13,7 @@
 
 - [ ] Создать структуру каталогов (см. [architecture/01-stack-and-structure.md](../architecture/01-stack-and-structure.md))
 - [ ] `requirements.txt`: PySide6, selenium
-- [ ] `.gitignore`: `data/`, `output/`, `logs/`, `__pycache__/`, `.env`, `*.db`
+- [x] `.gitignore`: `data/`, `output/`, `logs/`, `__pycache__/`, `.env`, `*.db`, `.venv/`, IDE, Selenium-артефакты
 - [ ] `README.md` в корне — как запустить (кратко, ссылка на `docs/`)
 
 ### 0.2 Конфигурация

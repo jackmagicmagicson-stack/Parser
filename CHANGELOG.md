@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Расширен `.gitignore` для GitHub: IDE, Selenium/Chrome, coverage, Windows/macOS артефакты; репозиторий опубликован на GitHub.
+
 ## [0.2.0] - 2026-05-26
 
 ### Added

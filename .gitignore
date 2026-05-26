@@ -7,37 +7,75 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
 *.egg-info/
+.eggs/
 dist/
 build/
 *.spec
+pip-wheel-metadata/
 
 # Virtual environments
 .venv/
 venv/
 env/
+ENV/
 
-# Application data
+# Application runtime data
 data/*
 !data/.gitkeep
 *.db
+*.sqlite
+*.sqlite3
 output/*
 !output/.gitkeep
 logs/*
 !logs/.gitkeep
+*.log
 
 # Local config and secrets
 settings.json
 .env
+.env.*
+!.env.example
 *.pem
 credentials*
+secrets*
+
+# Selenium / Chrome artifacts
+chromedriver*
+geckodriver*
+*.crx
+.wdm/
 
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 
-# IDE
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# IDE and editor
 .cursor/
 .obsidian/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+*.swp
+*.swo
 
-# Docs archive duplicate
+# Archives and local dumps
 Parser-docs-v1.0.zip
+*.zip
+!resources/**/*.zip
