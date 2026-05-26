@@ -24,6 +24,7 @@
 
 ### Added
 
+- Параллельный пул карточек: `CARD_PARSER_WORKERS` / `CARD_PARSER_WORKERS_MAX`, модуль `parsers/card_pool.py`, лог CAPTCHA по URL.
 - Greenfield Checko-only desktop app: PySide6 GUI, Selenium parser, SQLite cache.
 - `ActivityAccordion` for «Вид деятельности» (3 levels), `RegionAccordion`, optional OKVED filter field.
 - JSON export with four fields: `company_name`, `category`, `phones`, `leaders`.

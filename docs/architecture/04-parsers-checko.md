@@ -19,6 +19,7 @@ class CheckoParser(BaseParser):
 
 - `parsers/checko_modals.py` — модалки q-tree (ОКВЭД, регионы), фин. отчётность на форме
 - `parsers/checko_card.py` — карточка компании (`#cn`, ЛПР, виды деятельности)
+- `parsers/card_pool.py` — параллельная загрузка карточек (`CARD_PARSER_WORKERS`)
 - `parsers/category_paths.py` — пути ОКВЭД, сопоставление с задачей
 
 ---
@@ -52,9 +53,11 @@ status, okved_filter, revenue_min_mln, revenue_max_mln, limit
    - status toggle, okved field
    - set_financial_revenue (секция «Финансовая отчётность»)
 2. «Применить»
-3. collect /company/ links, pagination
-4. per company: parse #cn, activities filtered by category_paths, leaders
+3. collect /company/ links, pagination (один Chrome)
+4. карточки: при `CARD_PARSER_WORKERS > 1` — пул потоков, у каждого свой Chrome; иначе последовательно на том же driver
 5. несколько регионов: `select_regions` отмечает все субъекты в одной `#location_tree_modal`, один «Применить», общая пагинация
+
+Настройки пула: `CARD_PARSER_WORKERS` (по умолчанию 2), `CARD_PARSER_WORKERS_MAX` (потолок 4). CAPTCHA на карточке логируется (`CAPTCHA worker=N url=...`), задача не падает целиком.
 ```
 
 ---

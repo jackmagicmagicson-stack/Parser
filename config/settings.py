@@ -21,6 +21,8 @@ DEFAULTS: dict[str, Any] = {
     "LOG_FILE": "logs/app.log",
     "CHROME_HEADLESS": False,
     "MAX_REGIONS_PER_TASK": 20,
+    "CARD_PARSER_WORKERS": 2,
+    "CARD_PARSER_WORKERS_MAX": 4,
 }
 
 SITES: dict[str, str] = {

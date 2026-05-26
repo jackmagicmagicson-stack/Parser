@@ -21,6 +21,7 @@ from parsers.base_parser import BaseParser
 from parsers.company_text import REVENUE_RUBLES_PER_MLN
 from parsers.models import CompanyRecord, TaskParams, format_task_category
 from parsers.selectors import checko as sel
+from parsers.card_pool import CardPoolStats, collect_company_cards, resolve_worker_count
 from parsers.webdriver_factory import create_chrome_driver
 
 logger = logging.getLogger(__name__)
@@ -90,10 +91,18 @@ class CheckoParser(BaseParser):
     ) -> list[CompanyRecord]:
         """One search on checko: all selected regions checked in a single modal session."""
         driver = self._driver_factory()
+        main_driver_quit = False
         try:
-            return self._run_task_with_driver(driver, params, progress)
+            records, main_driver_quit = self._run_task_with_driver(
+                driver, params, progress
+            )
+            return records
         finally:
-            driver.quit()
+            if not main_driver_quit:
+                try:
+                    driver.quit()
+                except WebDriverException:
+                    logger.debug("Main driver already closed", exc_info=True)
 
     def _run_task_with_driver(
         self,
@@ -102,7 +111,8 @@ class CheckoParser(BaseParser):
         progress: ProgressCallback,
         *,
         reset_page: bool = False,
-    ) -> list[CompanyRecord]:
+    ) -> tuple[list[CompanyRecord], bool]:
+        """Returns (records, main_driver_already_quit)."""
         if reset_page or "search/advanced" not in (driver.current_url or ""):
             self._emit(progress, 5, "Открытие браузера…")
             self._open_page(driver)
@@ -125,27 +135,74 @@ class CheckoParser(BaseParser):
             )
         except TimeoutException:
             self._emit(progress, 100, "Ничего не найдено")
-            return []
+            return [], False
 
         if not link_paths:
             self._emit(progress, 100, "Ничего не найдено")
-            return []
+            return [], False
 
+        target = min(limit, len(link_paths))
+        workers = resolve_worker_count(self._settings, target)
         self._emit(
             progress,
             20,
-            f"Найдено {len(link_paths)} компаний, загрузка карточек…",
+            f"Найдено {len(link_paths)} компаний, загрузка карточек"
+            + (f" (пул {workers})…" if workers > 1 else "…"),
         )
 
-        collected: list[CompanyRecord] = []
-        target = min(limit, len(link_paths))
+        pool_stats: CardPoolStats | None = None
+        if workers <= 1:
+            collected = self._collect_cards_sequential(
+                driver, link_paths, params, target, progress
+            )
+            main_quit = False
+        else:
+            try:
+                driver.quit()
+            except WebDriverException:
+                logger.debug("Main driver quit failed", exc_info=True)
+            main_quit = True
+            collected, pool_stats = collect_company_cards(
+                self,
+                link_paths,
+                params,
+                limit=target,
+                progress=progress,
+                settings=self._settings,
+            )
 
+        msg = f"Готово: {len(collected)} компаний"
+        if pool_stats and pool_stats.captcha_hits:
+            n = len(pool_stats.captcha_hits)
+            msg += f" (CAPTCHA на {n} карточках, см. лог)"
+            logger.warning(
+                "CAPTCHA summary: %d hits — %s",
+                n,
+                pool_stats.captcha_hits[:10],
+            )
+        self._emit(progress, 100, msg)
+        return collected[:limit], main_quit
+
+    def _collect_cards_sequential(
+        self,
+        driver: WebDriver,
+        link_paths: list[str],
+        params: TaskParams,
+        target: int,
+        progress: ProgressCallback,
+    ) -> list[CompanyRecord]:
+        collected: list[CompanyRecord] = []
+        seen: set[str] = set()
         for href in link_paths:
             if len(collected) >= target:
                 break
             try:
                 record = self._parse_company_page(driver, href, params)
                 if record and record.company_name:
+                    key = record.company_name.lower()
+                    if key in seen:
+                        continue
+                    seen.add(key)
                     collected.append(record)
                     pct = 20 + int(75 * len(collected) / max(target, 1))
                     self._emit(
@@ -156,9 +213,7 @@ class CheckoParser(BaseParser):
             except Exception as exc:
                 logger.warning("Skip company %s: %s", href, exc)
             self._sleep()
-
-        self._emit(progress, 100, f"Готово: {len(collected)} компаний")
-        return collected[:limit]
+        return collected
 
     def _open_page(self, driver: WebDriver) -> None:
         driver.get(sel.ADVANCED_SEARCH_URL)
@@ -357,8 +412,11 @@ class CheckoParser(BaseParser):
     def _detect_captcha(self, driver: WebDriver) -> None:
         src = driver.page_source.lower()
         if "captcha" in src or "подтвердите, что вы не робот" in src:
+            url = driver.current_url or ""
+            logger.warning("CAPTCHA detected url=%s", url)
             raise WebDriverException(
-                "Обнаружена CAPTCHA на checko.ru. Решите её вручную в браузере или повторите позже."
+                "CAPTCHA: обнаружена проверка на checko.ru "
+                f"({url}). Решите вручную в браузере или повторите позже."
             )
 
     def _sleep(self) -> None:
