@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
@@ -164,6 +165,7 @@ def build_site_filter_body(
     btn_refresh: QPushButton,
     btn_run: QPushButton,
     progress_bar: QProgressBar,
+    export_bitrix_csv_checkbox: QCheckBox | None = None,
 ) -> None:
     """Attach 3-card panel; widget instances must already exist."""
     for w in (status_combo, limit_spin):
@@ -289,6 +291,10 @@ def build_site_filter_body(
     actions.addWidget(btn_refresh, stretch=int(SPACE_ACTIONS_STRETCH_REFRESH))
     actions.addWidget(btn_run, stretch=int(SPACE_ACTIONS_STRETCH_RUN))
     footer.addLayout(actions)
+
+    if export_bitrix_csv_checkbox is not None:
+        export_bitrix_csv_checkbox.setObjectName("ExportBitrixCsvCheckbox")
+        footer.addWidget(export_bitrix_csv_checkbox)
 
     progress_bar.setObjectName("TabProgress")
     progress_bar.setVisible(False)

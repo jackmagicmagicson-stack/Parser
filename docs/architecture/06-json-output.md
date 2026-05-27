@@ -35,3 +35,5 @@
 ```
 
 После задачи — `QFileDialog.getSaveFileName`, дефолт `output/checko_YYYYMMDD_HHMMSS.json`.
+
+Опционально (чекбокс на вкладке Checko) — параллельно сохраняется CSV для Bitrix24: см. [07-bitrix-csv-export.md](./07-bitrix-csv-export.md).

@@ -23,6 +23,7 @@ DEFAULTS: dict[str, Any] = {
     "MAX_REGIONS_PER_TASK": 20,
     "CARD_PARSER_WORKERS": 2,
     "CARD_PARSER_WORKERS_MAX": 4,
+    "EXPORT_BITRIX_CSV_DEFAULT": False,
 }
 
 SITES: dict[str, str] = {

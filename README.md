@@ -53,6 +53,7 @@ python main.py
 - Выручка в **млн руб.**, видимый Chrome (Selenium Manager)
 - Параллельная загрузка карточек: `CARD_PARSER_WORKERS` в `settings.json` (по умолчанию 2, макс. `CARD_PARSER_WORKERS_MAX`)
 - JSON: `company_name`, `category`, `leaders`, `phones`, `address`
+- Опционально CSV для Bitrix24: чекбокс «Также сохранить CSV для Bitrix24» — 64 колонки, `;`, UTF-8 BOM (см. [`docs/architecture/07-bitrix-csv-export.md`](docs/architecture/07-bitrix-csv-export.md))
 - SQLite-кэш видов деятельности и регионов; фоновые задачи `ParseWorker`
 
 См. [`CHANGELOG.md`](CHANGELOG.md) — версия **0.2.0** (редизайн UI).

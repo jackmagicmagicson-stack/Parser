@@ -39,9 +39,10 @@
 
 #### 3.4 Экспорт CSV / Excel
 
-- [ ] `export/csv_exporter.py` — phones/leaders как `;`-joined
+- [x] `export/csv_exporter.py` — CSV для импорта Bitrix24 (64 колонки, маппинг из JSON Parser)
+- [x] Checkbox в GUI: «Также сохранить CSV для Bitrix24»
+- [ ] phones/leaders как `;`-joined (generic CSV)
 - [ ] Опционально: `openpyxl` для `.xlsx`
-- [ ] Checkbox в GUI: «Также сохранить CSV»
 
 #### 3.5 Пресеты фильтров
 

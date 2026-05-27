@@ -42,7 +42,9 @@ Parser/
 │
 ├── export/
 │   ├── json_exporter.py
-│   └── csv_exporter.py          # Phase 3
+│   ├── csv_exporter.py          # Bitrix24 CSV export
+│   ├── bitrix_config.py
+│   └── bitrix_validators.py
 │
 ├── ui/
 │   ├── main_window.py

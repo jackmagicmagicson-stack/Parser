@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Экспорт CSV для импорта лидов Bitrix24 (64 колонки): чекбокс «Также сохранить CSV для Bitrix24» на вкладке Checko; файл `.csv` рядом с JSON.
+- Модули `export/bitrix_config.py`, `export/bitrix_validators.py`, `export/csv_exporter.py`; тесты `tests/test_csv_exporter.py`.
+
 ### Changed
 
 - Расширен `.gitignore` для GitHub: IDE, Selenium/Chrome, coverage, Windows/macOS артефакты; репозиторий опубликован на GitHub.

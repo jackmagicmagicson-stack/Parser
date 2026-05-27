@@ -42,6 +42,7 @@
 | [architecture/03-database.md](./architecture/03-database.md) | SQLite, categories, regions |
 | [architecture/04-parsers-checko.md](./architecture/04-parsers-checko.md) | Сценарий парсинга checko.ru |
 | [architecture/06-json-output.md](./architecture/06-json-output.md) | Формат результата, Save As |
+| [architecture/07-bitrix-csv-export.md](./architecture/07-bitrix-csv-export.md) | CSV для импорта Bitrix24 |
 | [architecture/07-config-and-security.md](./architecture/07-config-and-security.md) | Настройки, безопасность |
 
 ## Рекомендуемый порядок чтения

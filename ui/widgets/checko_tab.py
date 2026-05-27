@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThreadPool, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QLabel,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from config.settings import SETTINGS
 from db.category_db import CategoryDB
+from export.csv_exporter import save_companies_csv
 from export.json_exporter import save_companies
 from parsers.checko_parser import CheckoParser
 from parsers.models import TaskParams
@@ -62,6 +64,10 @@ class CheckoTab(QWidget):
         self.limit_spin = QSpinBox()
         self.btn_refresh = QPushButton()
         self.btn_run = QPushButton()
+        self.export_bitrix_csv_checkbox = QCheckBox("Также сохранить CSV для Bitrix24")
+        self.export_bitrix_csv_checkbox.setChecked(
+            bool(SETTINGS.get("EXPORT_BITRIX_CSV_DEFAULT", False))
+        )
         self.progress_bar = QProgressBar()
 
         self._build_ui()
@@ -96,6 +102,7 @@ class CheckoTab(QWidget):
             btn_refresh=self.btn_refresh,
             btn_run=self.btn_run,
             progress_bar=self.progress_bar,
+            export_bitrix_csv_checkbox=self.export_bitrix_csv_checkbox,
         )
 
     def _wire_signals(self) -> None:
@@ -276,8 +283,13 @@ class CheckoTab(QWidget):
             self._emit_status("Сохранение отменено")
             return
         save_companies(records, path)
+        message = f"Сохранено {len(records)} компаний:\n{path}"
+        if self.export_bitrix_csv_checkbox.isChecked():
+            csv_path = path.with_suffix(".csv")
+            save_companies_csv(records, csv_path, source_filename=path.name)
+            message += f"\n\nCSV для Bitrix24:\n{csv_path}"
         self._emit_status(f"Сохранено: {path.name}")
-        QMessageBox.information(self, "Готово", f"Сохранено {len(records)} компаний:\n{path}")
+        QMessageBox.information(self, "Готово", message)
 
     def _on_error(self, message: str) -> None:
         self._set_busy(False)
