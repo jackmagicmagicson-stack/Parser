@@ -31,23 +31,27 @@ _STREET_RE = re.compile(
     r"((?:ул\.|пр\.|пер\.|ш\.|наб\.|б-р\.|пр-т\.|просп\.|пл\.).+)$",
     re.IGNORECASE,
 )
+_OKVED_PREFIX_RE = re.compile(r"^\s*\d{2}\.\d{1,2}(?:\.\d{1,2})?\s+")
 
 
-def split_fio(full_name: str) -> tuple[str, str, str, str]:
-    """Split Russian FIO into last, first, middle, and display full name."""
-    name = (full_name or "").strip()
-    if not name:
-        return "", "", "", ""
-    parts = name.split()
-    if len(parts) == 1:
-        return "", "", "", parts[0]
-    if len(parts) == 2:
-        last, first = parts[0], parts[1]
-        return last, first, "", f"{first} {last}"
-    last, first = parts[0], parts[1]
-    middle = " ".join(parts[2:])
-    return last, first, middle, f"{first} {last}"
+def strip_okved_from_category(category: str) -> str:
+    """Remove leading OKVED code from category label(s), e.g. '01.10 Foo' -> 'Foo'."""
+    raw = (category or "").strip()
+    if not raw:
+        return ""
+    parts = [p.strip() for p in raw.split(";") if p.strip()]
+    cleaned = [_OKVED_PREFIX_RE.sub("", part).strip() for part in parts]
+    return "; ".join(p for p in cleaned if p)
 
+
+def format_leaders_fields(leaders: list[str]) -> tuple[str, str]:
+    """First leader -> Имя; remaining leaders -> Комментарий."""
+    names = [str(name).strip() for name in leaders if str(name).strip()]
+    if not names:
+        return "", ""
+    primary = names[0]
+    comment = "; ".join(names[1:]) if len(names) > 1 else ""
+    return primary, comment
 
 def parse_checko_address(address: str) -> dict[str, str]:
     """Best-effort parse of Checko-style Russian addresses."""
@@ -104,15 +108,17 @@ def record_to_bitrix_row(record, *, source_filename: str = "") -> list[str]:
     address_raw = (data.get("address") or "").strip()
     addr = parse_checko_address(address_raw)
 
-    lead_name = f"{category} - {company_name}" if category else company_name
+    category_label = strip_okved_from_category(category)
+    lead_name = (
+        f"{category_label} - {company_name}" if category_label else company_name
+    )
 
     phones = data.get("phones") or []
     mobile = _phone_for_csv(phones[0]) if len(phones) > 0 else ""
     work = _phone_for_csv(phones[1]) if len(phones) > 1 else ""
 
     leaders = data.get("leaders") or []
-    leader = leaders[0] if leaders else ""
-    last_name, first_name, middle_name, full_name = split_fio(leader)
+    leader_name, leaders_comment = format_leaders_fields(leaders)
 
     row: list[str] = []
     for header in BITRIX_CSV_HEADERS:
@@ -121,13 +127,9 @@ def record_to_bitrix_row(record, *, source_filename: str = "") -> list[str]:
         elif header == "Название лида":
             row.append(lead_name)
         elif header == "Имя":
-            row.append(first_name)
-        elif header == "Фамилия":
-            row.append(last_name)
-        elif header == "Отчество":
-            row.append(middle_name)
-        elif header == "Имя, Фамилия":
-            row.append(full_name)
+            row.append(leader_name)
+        elif header == "Комментарий":
+            row.append(leaders_comment)
         elif header == "Адрес":
             row.append(address_raw)
         elif header == "Улица, номер дома":

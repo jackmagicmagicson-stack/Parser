@@ -9,10 +9,11 @@ from pathlib import Path
 
 from export.bitrix_config import BITRIX_CSV_HEADERS, BITRIX_SERVICE_TYPE, BITRIX_SOURCE
 from export.csv_exporter import (
+    format_leaders_fields,
     parse_checko_address,
     record_to_bitrix_row,
     save_companies_csv,
-    split_fio,
+    strip_okved_from_category,
 )
 from parsers.models import CompanyRecord
 
@@ -29,23 +30,38 @@ SAMPLE_RECORD = CompanyRecord(
 )
 
 
-class TestSplitFio(unittest.TestCase):
-    def test_three_part_fio(self) -> None:
-        last, first, middle, full = split_fio("Ямщиков Михаил Витальевич")
-        self.assertEqual(last, "Ямщиков")
-        self.assertEqual(first, "Михаил")
-        self.assertEqual(middle, "Витальевич")
-        self.assertEqual(full, "Михаил Ямщиков")
+class TestStripOkvedFromCategory(unittest.TestCase):
+    def test_removes_okved_prefix(self) -> None:
+        self.assertEqual(
+            strip_okved_from_category("01.10 Выращивание однолетних культур"),
+            "Выращивание однолетних культур",
+        )
 
-    def test_two_part_fio(self) -> None:
-        last, first, middle, full = split_fio("Иванов Иван")
-        self.assertEqual(last, "Иванов")
-        self.assertEqual(first, "Иван")
-        self.assertEqual(middle, "")
-        self.assertEqual(full, "Иван Иванов")
+    def test_removes_okved_from_multiple_categories(self) -> None:
+        self.assertEqual(
+            strip_okved_from_category("01.10 Foo; 02.20 Bar"),
+            "Foo; Bar",
+        )
 
-    def test_empty_fio(self) -> None:
-        self.assertEqual(split_fio(""), ("", "", "", ""))
+    def test_empty_category(self) -> None:
+        self.assertEqual(strip_okved_from_category(""), "")
+
+
+class TestFormatLeadersFields(unittest.TestCase):
+    def test_single_leader(self) -> None:
+        name, comment = format_leaders_fields(["Ямщиков Михаил Витальевич"])
+        self.assertEqual(name, "Ямщиков Михаил Витальевич")
+        self.assertEqual(comment, "")
+
+    def test_multiple_leaders(self) -> None:
+        name, comment = format_leaders_fields(
+            ["Ямщиков Михаил Витальевич", "Петров Пётр Петрович"]
+        )
+        self.assertEqual(name, "Ямщиков Михаил Витальевич")
+        self.assertEqual(comment, "Петров Пётр Петрович")
+
+    def test_empty_leaders(self) -> None:
+        self.assertEqual(format_leaders_fields([]), ("", ""))
 
 
 class TestParseCheckoAddress(unittest.TestCase):
@@ -64,18 +80,30 @@ class TestRecordToBitrixRow(unittest.TestCase):
         idx = {h: i for i, h in enumerate(BITRIX_CSV_HEADERS)}
         self.assertEqual(
             row[idx["Название лида"]],
-            '01.10 Выращивание однолетних культур - ООО "ВОЗРОЖДЕНИЕ"',
+            'Выращивание однолетних культур - ООО "ВОЗРОЖДЕНИЕ"',
         )
         self.assertEqual(row[idx["Название компании"]], 'ООО "ВОЗРОЖДЕНИЕ"')
         self.assertEqual(row[idx["Мобильный телефон"]], "+78455121176")
         self.assertEqual(row[idx["Рабочий телефон"]], "+78455121697")
-        self.assertEqual(row[idx["Фамилия"]], "Ямщиков")
-        self.assertEqual(row[idx["Имя"]], "Михаил")
-        self.assertEqual(row[idx["Отчество"]], "Витальевич")
+        self.assertEqual(row[idx["Имя"]], "Ямщиков Михаил Витальевич")
+        self.assertEqual(row[idx["Фамилия"]], "")
+        self.assertEqual(row[idx["Отчество"]], "")
+        self.assertEqual(row[idx["Комментарий"]], "")
         self.assertEqual(row[idx["Источник"]], BITRIX_SOURCE)
         self.assertEqual(row[idx["Тип услуги"]], BITRIX_SERVICE_TYPE)
         self.assertEqual(row[idx["Источник телефона"]], "test.json")
         self.assertEqual(row[idx["Адрес"]], SAMPLE_RECORD.address)
+
+    def test_extra_leaders_go_to_comment(self) -> None:
+        record = CompanyRecord(
+            company_name='ООО "Тест"',
+            category="01.10 Выращивание однолетних культур",
+            leaders=["Иванов Иван Иванович", "Петров Пётр Петрович"],
+        )
+        row = record_to_bitrix_row(record)
+        idx = {h: i for i, h in enumerate(BITRIX_CSV_HEADERS)}
+        self.assertEqual(row[idx["Имя"]], "Иванов Иван Иванович")
+        self.assertEqual(row[idx["Комментарий"]], "Петров Пётр Петрович")
 
 
 class TestSaveCompaniesCsv(unittest.TestCase):
