@@ -50,12 +50,6 @@ class CheckoTab(QWidget):
         self._parser = CheckoParser(settings=SETTINGS)
         self._busy = False
 
-    def is_busy(self) -> bool:
-        return self._busy
-
-    def refresh_parser_settings(self) -> None:
-        self._parser = CheckoParser(settings=SETTINGS)
-
         self.activity_accordion = ActivityAccordion()
         self.region_list = RegionFlatList()
         self.category_search = SearchField()
@@ -79,6 +73,12 @@ class CheckoTab(QWidget):
         self._build_ui()
         self._wire_signals()
         self.load_filters()
+
+    def is_busy(self) -> bool:
+        return self._busy
+
+    def refresh_parser_settings(self) -> None:
+        self._parser = CheckoParser(settings=SETTINGS)
 
     def _build_ui(self) -> None:
         self.status_combo.addItems(["Действующее", "Недействующее", "Все"])
