@@ -65,8 +65,9 @@
 
 #### 3.8 Настройки в GUI
 
-- [ ] Диалог «Настройки»: sleep, max pages, output dir
-- [ ] Persist в `settings.json`
+- [x] Диалог «Параметры парсера…»: `CARD_PARSER_WORKERS` (1–10), `CHROME_HEADLESS` (показ браузера)
+- [x] Persist в `settings.json` (`save_settings`)
+- [ ] Дополнительно: sleep, max pages, output dir
 
 #### 3.9 Обновление селекторов без релиза
 

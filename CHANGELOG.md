@@ -4,6 +4,8 @@
 
 ### Added
 
+- Диалог «Настройки → Параметры парсера…»: число параллельных браузеров (1–10) и «Показывать окно браузера»; persist в `settings.json`.
+- `save_settings()` / `apply_settings_patch()` в `config/settings.py`; `driver_factory_for_settings()` для headless из настроек парсера.
 - Экспорт CSV для импорта лидов Bitrix24 (64 колонки): чекбокс «Также сохранить CSV для Bitrix24» на вкладке Checko; файл `.csv` рядом с JSON.
 - Модули `export/bitrix_config.py`, `export/bitrix_validators.py`, `export/csv_exporter.py`; тесты `tests/test_csv_exporter.py`.
 

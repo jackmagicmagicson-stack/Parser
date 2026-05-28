@@ -22,7 +22,7 @@ from parsers.company_text import REVENUE_RUBLES_PER_MLN
 from parsers.models import CompanyRecord, TaskParams, format_task_category
 from parsers.selectors import checko as sel
 from parsers.card_pool import CardPoolStats, collect_company_cards, resolve_worker_count
-from parsers.webdriver_factory import create_chrome_driver
+from parsers.webdriver_factory import driver_factory_for_settings
 
 logger = logging.getLogger(__name__)
 
@@ -34,11 +34,13 @@ class CheckoParser(BaseParser):
 
     def __init__(
         self,
-        driver_factory: Callable[[], WebDriver] = create_chrome_driver,
+        driver_factory: Callable[[], WebDriver] | None = None,
         settings: dict[str, Any] | None = None,
     ) -> None:
-        self._driver_factory = driver_factory
         self._settings = settings or SETTINGS
+        if driver_factory is None:
+            driver_factory = driver_factory_for_settings(self._settings)
+        self._driver_factory = driver_factory
 
     def fetch_categories(self) -> list[dict]:
         categories, _ = self.fetch_filters()

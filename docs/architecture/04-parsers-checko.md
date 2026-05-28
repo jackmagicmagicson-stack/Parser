@@ -57,7 +57,7 @@ status, okved_filter, revenue_min_mln, revenue_max_mln, limit
 4. карточки: при `CARD_PARSER_WORKERS > 1` — пул потоков, у каждого свой Chrome; иначе последовательно на том же driver
 5. несколько регионов: `select_regions` отмечает все субъекты в одной `#location_tree_modal`, один «Применить», общая пагинация
 
-Настройки пула: `CARD_PARSER_WORKERS` (по умолчанию 2), `CARD_PARSER_WORKERS_MAX` (потолок 4). CAPTCHA на карточке логируется (`CAPTCHA worker=N url=...`), задача не падает целиком.
+Настройки пула: `CARD_PARSER_WORKERS` (по умолчанию 2, в GUI до 10), `CARD_PARSER_WORKERS_MAX` синхронизируется с GUI. CAPTCHA на карточке логируется (`CAPTCHA worker=N url=...`), задача не падает целиком.
 ```
 
 ---

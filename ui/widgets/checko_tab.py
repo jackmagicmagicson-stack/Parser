@@ -47,8 +47,14 @@ class CheckoTab(QWidget):
     def __init__(self, category_db: CategoryDB, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._db = category_db
-        self._parser = CheckoParser()
+        self._parser = CheckoParser(settings=SETTINGS)
         self._busy = False
+
+    def is_busy(self) -> bool:
+        return self._busy
+
+    def refresh_parser_settings(self) -> None:
+        self._parser = CheckoParser(settings=SETTINGS)
 
         self.activity_accordion = ActivityAccordion()
         self.region_list = RegionFlatList()

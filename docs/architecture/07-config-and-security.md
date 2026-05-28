@@ -25,6 +25,17 @@
 
 GUI подставляет дефолты в SpinBox/ComboBox при старте. Выручка — **млн руб.** (`REVENUE_UNIT`: `"mln"`).
 
+### Параметры парсера в GUI
+
+Меню **«Настройки → Параметры парсера…»** (`ui/dialogs/settings_dialog.py`):
+
+| Параметр | Ключ в JSON | Поведение |
+|----------|-------------|-----------|
+| Параллельных браузеров | `CARD_PARSER_WORKERS`, `CARD_PARSER_WORKERS_MAX` | 1–10; оба ключа синхронизируются при сохранении |
+| Показывать окно браузера | `CHROME_HEADLESS` | снятая галочка → headless |
+
+Сохранение: `save_settings()` → `settings.json`. Применяется к **следующей** задаче (`CheckoParser` пересоздаётся). Во время busy пункт меню отключён.
+
 ---
 
 ## Selenium + Chrome (Windows / macOS)
@@ -56,6 +67,8 @@ options.add_argument("--window-size=1280,900")
 | `SLEEP_BETWEEN_REQUESTS` | Пауза между page/company actions |
 | `MAX_RESULTS_PER_PAGE` | Ожидаемый размер выдачи (для прогресса) |
 | `MAX_PAGES` | Предохранитель от бесконечной пагинации |
+| `CARD_PARSER_WORKERS` | Параллельных Chrome при разборе карточек (GUI или JSON) |
+| `CHROME_HEADLESS` | Скрытый режим Chrome (`true` = без окна) |
 
 ---
 
