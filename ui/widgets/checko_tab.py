@@ -34,6 +34,7 @@ from parsers.models import TaskParams
 from ui.components.activity_accordion import ActivityAccordion
 from ui.components.region_flat_list import RegionFlatList
 from ui.components.revenue_field import RevenueField
+from ui.components.stepper_spin_field import StepperSpinField
 from ui.components.search_field import SearchField
 from ui.presentation.selection_panel import (
     format_category_selection_paths,
@@ -75,11 +76,10 @@ class CheckoTab(QWidget):
             bool(SETTINGS.get("EXPORT_BITRIX_CSV_DEFAULT", False))
         )
 
-        self.workers_spin = QSpinBox()
-        self.workers_spin.setObjectName("FooterSpin")
+        self.workers_spin = StepperSpinField()
         self.workers_spin.setRange(CARD_PARSER_WORKERS_MIN, CARD_PARSER_WORKERS_UI_MAX)
-        self.workers_spin.setFixedWidth(52)
-        self.workers_spin.setFixedHeight(28)
+        self.workers_spin.setFixedWidth(80)
+        self.workers_spin.setFixedHeight(32)
         self.workers_label = QLabel("Параллельных браузеров:")
         self.workers_label.setObjectName("FooterOptionLabel")
         self.parser_workers_widget = QWidget()

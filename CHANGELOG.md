@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Поле «Параллельных браузеров» в footer: стрелки ▲▼ как у полей выручки (`StepperSpinField`).
 - Настройки воркеров и видимости Chrome в footer Checko (справа от CSV), с persist в `settings.json`.
 
 ### Fixed

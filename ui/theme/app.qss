@@ -244,20 +244,6 @@ QLabel#FooterOptionLabel {
     color: %TEXT_PRIMARY%;
 }
 
-QSpinBox#FooterSpin {
-    background: %SURFACE_BG%;
-    border: 1px solid %BORDER_INPUT%;
-    border-radius: 8px;
-    padding: 2px 6px;
-    color: %TEXT_PRIMARY%;
-    min-height: 24px;
-    max-height: 24px;
-}
-
-QSpinBox#FooterSpin:focus {
-    border-color: %BORDER_FOCUS%;
-}
-
 /* Form fields */
 QLabel#FieldLabelSection,
 QLabel#FieldLabel {
@@ -288,7 +274,8 @@ QDoubleSpinBox#RevenueSpinInput {
 QComboBox#StyledField:focus,
 QLineEdit#StyledField:focus,
 QSpinBox#StyledField:focus,
-QDoubleSpinBox#RevenueSpinInput:focus {
+QDoubleSpinBox#RevenueSpinInput:focus,
+QSpinBox#RevenueSpinInput:focus {
     border-color: %BORDER_FOCUS%;
 }
 
@@ -303,7 +290,8 @@ QWidget#RevenueField {
     border-radius: 8px;
 }
 
-QDoubleSpinBox#RevenueSpinInput {
+QDoubleSpinBox#RevenueSpinInput,
+QSpinBox#RevenueSpinInput {
     border: none;
     background: transparent;
 }
