@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Настройки воркеров и видимости Chrome в footer Checko (справа от CSV), с persist в `settings.json`.
+
 ### Fixed
 
 - CheckoTab: инициализация UI снова в `__init__` (регрессия — виджеты создавались только в `refresh_parser_settings`).

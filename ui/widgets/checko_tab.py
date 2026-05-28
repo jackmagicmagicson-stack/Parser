@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
+    QHBoxLayout,
     QLabel,
     QMessageBox,
     QProgressBar,
@@ -19,7 +20,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from config.settings import SETTINGS
+from config.settings import (
+    CARD_PARSER_WORKERS_MIN,
+    CARD_PARSER_WORKERS_UI_MAX,
+    SETTINGS,
+    save_settings,
+)
 from db.category_db import CategoryDB
 from export.csv_exporter import save_companies_csv
 from export.json_exporter import save_companies
@@ -68,6 +74,24 @@ class CheckoTab(QWidget):
         self.export_bitrix_csv_checkbox.setChecked(
             bool(SETTINGS.get("EXPORT_BITRIX_CSV_DEFAULT", False))
         )
+
+        self.workers_spin = QSpinBox()
+        self.workers_spin.setObjectName("FooterSpin")
+        self.workers_spin.setRange(CARD_PARSER_WORKERS_MIN, CARD_PARSER_WORKERS_UI_MAX)
+        self.workers_spin.setFixedWidth(52)
+        self.workers_spin.setFixedHeight(28)
+        self.workers_label = QLabel("Параллельных браузеров:")
+        self.workers_label.setObjectName("FooterOptionLabel")
+        self.parser_workers_widget = QWidget()
+        workers_row = QHBoxLayout(self.parser_workers_widget)
+        workers_row.setContentsMargins(0, 0, 0, 0)
+        workers_row.setSpacing(8)
+        workers_row.addWidget(self.workers_label)
+        workers_row.addWidget(self.workers_spin)
+
+        self.show_browser_checkbox = QCheckBox("Показывать окно браузера")
+        self._load_parser_settings_ui()
+
         self.progress_bar = QProgressBar()
 
         self._build_ui()
@@ -79,6 +103,40 @@ class CheckoTab(QWidget):
 
     def refresh_parser_settings(self) -> None:
         self._parser = CheckoParser(settings=SETTINGS)
+
+    def sync_parser_settings_ui(self) -> None:
+        """Reload footer controls from SETTINGS and refresh parser."""
+        self._load_parser_settings_ui()
+        self.refresh_parser_settings()
+
+    def _load_parser_settings_ui(self) -> None:
+        workers = int(SETTINGS.get("CARD_PARSER_WORKERS", 2))
+        workers = max(CARD_PARSER_WORKERS_MIN, min(workers, CARD_PARSER_WORKERS_UI_MAX))
+        show_browser = not bool(SETTINGS.get("CHROME_HEADLESS", False))
+
+        self.workers_spin.blockSignals(True)
+        self.show_browser_checkbox.blockSignals(True)
+        try:
+            self.workers_spin.setValue(workers)
+            self.show_browser_checkbox.setChecked(show_browser)
+        finally:
+            self.workers_spin.blockSignals(False)
+            self.show_browser_checkbox.blockSignals(False)
+
+    def _apply_parser_settings(self) -> None:
+        if self._busy:
+            return
+        workers = self.workers_spin.value()
+        SETTINGS["CARD_PARSER_WORKERS"] = workers
+        SETTINGS["CARD_PARSER_WORKERS_MAX"] = workers
+        SETTINGS["CHROME_HEADLESS"] = not self.show_browser_checkbox.isChecked()
+        save_settings(SETTINGS)
+        self.refresh_parser_settings()
+
+    def _set_parser_settings_enabled(self, enabled: bool) -> None:
+        self.workers_spin.setEnabled(enabled)
+        self.workers_label.setEnabled(enabled)
+        self.show_browser_checkbox.setEnabled(enabled)
 
     def _build_ui(self) -> None:
         self.status_combo.addItems(["Действующее", "Недействующее", "Все"])
@@ -109,11 +167,15 @@ class CheckoTab(QWidget):
             btn_run=self.btn_run,
             progress_bar=self.progress_bar,
             export_bitrix_csv_checkbox=self.export_bitrix_csv_checkbox,
+            parser_workers_widget=self.parser_workers_widget,
+            show_browser_checkbox=self.show_browser_checkbox,
         )
 
     def _wire_signals(self) -> None:
         self.btn_refresh.clicked.connect(self._on_refresh_categories)
         self.btn_run.clicked.connect(self._on_run_task)
+        self.workers_spin.valueChanged.connect(self._apply_parser_settings)
+        self.show_browser_checkbox.toggled.connect(self._apply_parser_settings)
         self.activity_accordion.selection_changed.connect(self._update_activity_selection_label)
         self.region_list.selection_changed.connect(self._update_region_selection_label)
         self.category_search.textChanged.connect(self.activity_accordion.filter)
@@ -170,6 +232,7 @@ class CheckoTab(QWidget):
         self._busy = busy
         self.btn_refresh.setEnabled(not busy)
         self.btn_run.setEnabled(not busy)
+        self._set_parser_settings_enabled(not busy)
         self.progress_bar.setVisible(busy)
         self.busy_changed.emit(busy)
         if busy:

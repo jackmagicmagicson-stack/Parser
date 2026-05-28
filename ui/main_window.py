@@ -78,5 +78,5 @@ class MainWindow(QMainWindow):
 
         dialog.apply_to_settings(SETTINGS)
         save_settings(SETTINGS)
-        tab.refresh_parser_settings()
+        tab.sync_parser_settings_ui()
         self._status.set_ready("Настройки сохранены")

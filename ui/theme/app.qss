@@ -234,6 +234,30 @@ QCheckBox#SelectAllCheck {
     font-weight: 600;
 }
 
+QCheckBox#FooterOptionCheckbox {
+    font-size: 13px;
+    color: %TEXT_PRIMARY%;
+}
+
+QLabel#FooterOptionLabel {
+    font-size: 13px;
+    color: %TEXT_PRIMARY%;
+}
+
+QSpinBox#FooterSpin {
+    background: %SURFACE_BG%;
+    border: 1px solid %BORDER_INPUT%;
+    border-radius: 8px;
+    padding: 2px 6px;
+    color: %TEXT_PRIMARY%;
+    min-height: 24px;
+    max-height: 24px;
+}
+
+QSpinBox#FooterSpin:focus {
+    border-color: %BORDER_FOCUS%;
+}
+
 /* Form fields */
 QLabel#FieldLabelSection,
 QLabel#FieldLabel {

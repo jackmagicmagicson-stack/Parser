@@ -40,6 +40,7 @@ from ui.theme.tokens import (
     SPACE_FILTERS_SECTION_GAP_BLOCK,
     SPACE_FILTERS_SECTION_GAP_MAJOR,
     SPACE_FOOTER_ACTIONS_GAP,
+    SPACE_FOOTER_OPTIONS_GAP,
     SPACE_FOOTER_TOP,
     SPACE_PANEL_TO_FOOTER,
     SPACE_SELECTION_ROW_HEIGHT,
@@ -166,6 +167,8 @@ def build_site_filter_body(
     btn_run: QPushButton,
     progress_bar: QProgressBar,
     export_bitrix_csv_checkbox: QCheckBox | None = None,
+    parser_workers_widget: QWidget | None = None,
+    show_browser_checkbox: QCheckBox | None = None,
 ) -> None:
     """Attach 3-card panel; widget instances must already exist."""
     for w in (status_combo, limit_spin):
@@ -292,9 +295,20 @@ def build_site_filter_body(
     actions.addWidget(btn_run, stretch=int(SPACE_ACTIONS_STRETCH_RUN))
     footer.addLayout(actions)
 
+    footer_options = QHBoxLayout()
+    footer_options.setSpacing(int(SPACE_FOOTER_OPTIONS_GAP))
+    footer_options.setContentsMargins(0, 0, 0, 0)
     if export_bitrix_csv_checkbox is not None:
-        export_bitrix_csv_checkbox.setObjectName("ExportBitrixCsvCheckbox")
-        footer.addWidget(export_bitrix_csv_checkbox)
+        export_bitrix_csv_checkbox.setObjectName("FooterOptionCheckbox")
+        footer_options.addWidget(export_bitrix_csv_checkbox)
+    if parser_workers_widget is not None:
+        footer_options.addWidget(parser_workers_widget)
+    if show_browser_checkbox is not None:
+        show_browser_checkbox.setObjectName("FooterOptionCheckbox")
+        footer_options.addWidget(show_browser_checkbox)
+    footer_options.addStretch(1)
+    if footer_options.count() > 1:
+        footer.addLayout(footer_options)
 
     progress_bar.setObjectName("TabProgress")
     progress_bar.setVisible(False)
