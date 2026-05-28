@@ -2,15 +2,6 @@
 
 ## [Unreleased]
 
-### Changed
-
-- Поле «Параллельных браузеров» в footer: стрелки ▲▼ как у полей выручки (`StepperSpinField`).
-- Настройки воркеров и видимости Chrome в footer Checko (справа от CSV), с persist в `settings.json`.
-
-### Fixed
-
-- CheckoTab: инициализация UI снова в `__init__` (регрессия — виджеты создавались только в `refresh_parser_settings`).
-
 ### Added
 
 - Диалог «Настройки → Параметры парсера…»: число параллельных браузеров (1–10) и «Показывать окно браузера»; persist в `settings.json`.
@@ -20,8 +11,14 @@
 
 ### Changed
 
+- Поле «Параллельных браузеров» в footer: стрелки ▲▼ как у полей выручки (`StepperSpinField`).
+- Настройки воркеров и видимости Chrome в footer Checko (справа от CSV), с persist в `settings.json`.
 - CSV Bitrix24: первый ЛПР целиком в колонку «Имя», остальные — в «Комментарий»; из названия лида убран код ОКВЭД.
 - Расширен `.gitignore` для GitHub: IDE, Selenium/Chrome, coverage, Windows/macOS артефакты; репозиторий опубликован на GitHub.
+
+### Fixed
+
+- CheckoTab: инициализация UI снова в `__init__` (регрессия — виджеты создавались только в `refresh_parser_settings`).
 
 ## [0.2.0] - 2026-05-26
 

@@ -48,8 +48,13 @@ Parser/
 │
 ├── ui/
 │   ├── main_window.py
+│   ├── dialogs/
+│   │   └── settings_dialog.py   # Параметры парсера (меню)
+│   ├── components/
+│   │   ├── revenue_field.py
+│   │   └── stepper_spin_field.py  # Целочисленный spin с ▲▼
 │   ├── widgets/
-│   │   ├── checko_tab.py
+│   │   └── checko_tab.py
 │   └── workers/
 │       └── parse_worker.py
 │

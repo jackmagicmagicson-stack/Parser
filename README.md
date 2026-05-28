@@ -47,6 +47,8 @@ python main.py
 
 - **Checko-only** desktop app (PySide6, вкладка Checko)
 - **GUI:** три карточки (категории ОКВЭД, регионы, фильтры), шапка «Parser.», статус-бар
+- **Footer:** CSV Bitrix24, параллельных браузеров (1–10), показ окна Chrome — в одной строке под кнопками задачи
+- **Настройки → Параметры парсера…** — дубликат footer-настроек; persist в `settings.json`
 - **Категории:** 3-уровневый `ActivityAccordion`, поиск, мультивыбор путей ОКВЭД
 - **Регионы:** плоский список `RegionFlatList`, «Выбрать все», поиск
 - **Обновить категории:** ~1–2 мин (Chrome, модалка видов деятельности); в кэше должно быть **сотни+** кодов
@@ -56,8 +58,9 @@ python main.py
 - JSON: `company_name`, `category`, `leaders`, `phones`, `address`
 - Опционально CSV для Bitrix24: чекбокс «Также сохранить CSV для Bitrix24» — 64 колонки, `;`, UTF-8 BOM (см. [`docs/architecture/07-bitrix-csv-export.md`](docs/architecture/07-bitrix-csv-export.md))
 - SQLite-кэш видов деятельности и регионов; фоновые задачи `ParseWorker`
+- **Статус-бар «Записей в БД»** — размер кэша категорий+регионов, не число спарсенных компаний
 
-См. [`CHANGELOG.md`](CHANGELOG.md) — версия **0.2.0** (редизайн UI).
+См. [`CHANGELOG.md`](CHANGELOG.md) — см. раздел [Unreleased] (Bitrix CSV, настройки воркеров, footer).
 
 ## Документация
 
@@ -78,12 +81,13 @@ python main.py
 ## Project layout
 
 ```text
-config/     settings
+config/     settings (load/save settings.json)
 db/         SQLite (categories, regions)
-parsers/    models, base parser, webdriver factory
-ui/         main window and tabs
-export/     JSON export (Phase 1)
+parsers/    models, checko parser, card_pool, webdriver
+ui/         main window, checko tab, settings dialog
+export/     JSON and Bitrix24 CSV export
 docs/       specification and architecture
+tests/      unit tests
 ```
 
 Full documentation: [docs/README.md](docs/README.md)
